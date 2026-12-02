@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="李常受、倪柝聲屬靈書報一篇一篇中英對照閱讀，經節可點開看恢復本中英文經文，英文單字可點開看詞性與中文意思。">
+<meta name="description" content="李常受、倪柝聲屬靈書報中英對照閱讀，每本分成每天約 10 分鐘，經節可點開看恢復本中英文經文，英文單字可點開看詞性與中文意思。">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}</style>
 <title>屬靈書報中英對照</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -166,31 +166,43 @@ dialog::backdrop{background:rgba(10,20,22,.45)}
 @keyframes fade{from{opacity:.4}to{opacity:1}}
 </style>
 <style>
-/* 書庫：書單、篇目 */
+/* 書庫：書單、每日目錄 */
 .libhead{padding-block:2rem 1rem;display:grid;gap:.4rem}
 .libhead h1{font-family:var(--zh);font-size:clamp(1.6rem,4vw,2.2rem);margin:0}
 .libhead p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.7}
+.tools{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.4rem 0 .2rem}
+.tools input{flex:1 1 220px;min-width:0;font:inherit;font-size:.95rem;padding:.55rem .8rem;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+.tools input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.cont{display:flex;gap:.6rem;align-items:baseline;flex-wrap:wrap;padding:.8rem 1rem;margin-top:.6rem;border:1px solid var(--accent);border-radius:12px;background:var(--accent-soft);color:var(--ink);text-decoration:none}
+.cont b{font-family:var(--zh)}
+.cont span{color:var(--muted);font-size:.85rem}
 .aut{margin-top:1.6rem}
 .aut>h2{font-family:var(--zh);font-size:1.05rem;color:var(--accent);margin:0 0 .7rem;letter-spacing:.06em}
+.aut>h2 small{color:var(--muted);font-weight:400;font-size:.8rem;margin-left:.4rem}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:.8rem}
-.card{display:grid;gap:.3rem;padding:1rem;background:var(--paper);border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none}
+.card{display:grid;gap:.3rem;padding:1rem;background:var(--paper);border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;align-content:start}
 .card:hover{border-color:var(--accent)}
-.card b{font-family:var(--zh);font-size:1.1rem}
-.card i{font-family:var(--enf);color:var(--en);font-size:.92rem}
+.card b{font-family:var(--zh);font-size:1.08rem}
+.card i{font-family:var(--enf);color:var(--en);font-size:.9rem}
 .card small{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);padding:2rem 0}
 .bar-p{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:.3rem}
 .bar-p span{display:block;height:100%;background:var(--done)}
 .toc{list-style:none;margin:1rem 0 0;padding:0;border-top:1px solid var(--line)}
-.toc li a{display:grid;grid-template-columns:2.2rem 1fr auto;gap:.2rem .8rem;align-items:baseline;padding:.75rem .2rem;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+.toc li.chh{display:grid;gap:.15rem;padding:1.1rem .2rem .45rem;border-bottom:1px solid var(--line)}
+.toc li.chh .zt{font-family:var(--zh);font-weight:700;color:var(--accent)}
+.toc li.chh .et{font-family:var(--enf);font-style:italic;color:var(--en);font-size:.88rem}
+.toc li a{display:grid;grid-template-columns:4.2rem 1fr auto;gap:.2rem .8rem;align-items:baseline;padding:.6rem .2rem;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
 .toc li a:hover{background:var(--accent-soft)}
-.toc .n{color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
-.toc .zt{font-family:var(--zh)}
-.toc .et{grid-column:2;font-family:var(--enf);font-style:italic;color:var(--en);font-size:.9rem}
+.toc .n{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.88rem}
+.toc .lb{font-size:.9rem}
 .toc .mn{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
 .toc .rd .n{color:var(--done);font-weight:700}
+.toc .now a{background:var(--accent-soft)}
 .crumb{font-size:.85rem;padding-top:1rem}
 .crumb a{color:var(--accent)}
 .row.hrow h2{margin:0}
+.row.chap{margin-top:2.2rem;padding-top:1.2rem;border-top:2px solid var(--line)}
 .zh h3{font-family:var(--zh);font-size:1rem;color:var(--accent);margin:1.2em 0 .5em}
 .only{opacity:.85}
 </style>
@@ -209,7 +221,7 @@ dialog::backdrop{background:rgba(10,20,22,.45)}
     </div>
     <button class="btn" id="theme" title="切換日間／夜間模式">自動</button>
     <button class="btn" id="openVoc">生字本</button>
-    <button class="btn" id="openList">篇目</button>
+    <button class="btn" id="openList">目錄</button>
   </header>
   <main id="main"><div class="loading">載入中…</div></main>
 </div>
@@ -233,7 +245,7 @@ dialog::backdrop{background:rgba(10,20,22,.45)}
 </dialog>
 
 <script>
-let LIB=[], BOOKS={}, VERSES={}, cur=null, readSet=new Set();
+let LIB=[], BOOKS={}, VERSES={}, cur=null, readSet=new Set(), LQ='', LAU='';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function load(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
@@ -255,8 +267,8 @@ function setTheme(t){
 $('#theme').onclick=()=>{const o=['auto','light','dark'];setTheme(o[(o.indexOf($('#theme').dataset.t)+1)%3])};
 setTheme(load('br-theme','auto'));
 const AU={'Witness Lee':'李常受','Watchman Nee':'倪柝聲'};
-const mins=b=>Math.round(b.ch.reduce((s,c)=>s+c[2],0));
-const readOf=id=>[...readSet].filter(k=>k.startsWith(id+'-')).length;
+const CATS=['福音','造就','召會與事奉','讀經','傳記及文集','其他'];
+const readOf=id=>{let n=0;for(const k of readSet) if(k.startsWith(id+'-d')) n++;return n;};
 
 // 內文經節：鍵顯示文字 → 可點連結
 const fmt=s=>esc(s).replace(/([^]*)([^]*)/g,(m,k,l)=>`<a href="#" class="vr" data-k="${k}">${l}</a>`);
@@ -405,31 +417,82 @@ $('#vclose').onclick=()=>$('#vpop').close();
 $('#vpop').addEventListener('click',e=>{ if(e.target.id==='vpop') $('#vpop').close(); });
 
 
-function curLoc(){ if(!cur||!cur.b) return null; const b=BOOKS[cur.b]; return {h:`#${cur.b}-${cur.c}`, t:`${b.zt} 第 ${cur.c} 篇`}; }
+function curLoc(){ if(!cur||!cur.b||!cur.d) return null; const b=BOOKS[cur.b]; return {h:`#${cur.b}-d${cur.d}`, t:`${b.zt} 第 ${cur.d} 天`}; }
 function vlink(e){ if(e.loc) return `・<a href="${esc(e.loc.h)}" data-go>${esc(e.loc.t)}</a>`; if(e.d) return `・《基本的啟示》第 ${e.d} 天`; return ''; }
 
+// ---------- 書單 ----------
 function showLib(){
   cur=null; document.title='屬靈書報中英對照'; $('#subtitle').textContent='Ministry Books · Chinese–English';
-  const by={}; LIB.forEach(b=>(by[b.au]=by[b.au]||[]).push(b));
-  let h=`<section class="libhead"><h1>屬靈書報中英對照</h1><p>每本書一篇一篇中英對照，中文段落旁邊就是英文的同一段。經節可點開看中英文恢復本，英文單字可點開看詞性與中文意思。</p></section>`;
-  for(const au of Object.keys(by)){
-    h+=`<section class="aut"><h2>${esc(AU[au]||au)}</h2><div class="cards">`;
-    for(const b of by[au]){
-      const n=b.ch.length, r=readOf(b.id);
-      h+=`<a class="card" href="#${b.id}"><b>${esc(b.zt)}</b><i>${esc(b.et)}</i><small>${n} 篇・約 ${mins(b)} 分鐘${r?`・已讀 ${r}`:''}</small>${r?`<div class="bar-p"><span style="width:${Math.round(r/n*100)}%"></span></div>`:''}</a>`;
+  const days=LIB.reduce((s,b)=>s+b.nd,0);
+  let h=`<section class="libhead"><h1>屬靈書報中英對照</h1><p>共 ${LIB.length} 本、${days.toLocaleString()} 天。每本書分成每天約 10 分鐘的份量（中英文都讀），中文段落旁邊就是英文的同一段。經節可點開看中英文恢復本，英文單字可點開看詞性與中文意思。</p></section>`;
+  const last=/^(b\d+)-d(\d+)$/.exec(load('lib-last','')||''), lb=last&&LIB.find(x=>x.id===last[1]);
+  if(lb) h+=`<a class="cont" href="#${last[1]}-d${last[2]}"><span>繼續讀</span><b>${esc(lb.zt)}</b><span>第 ${last[2]} 天 / ${lb.nd}</span></a>`;
+  h+=`<div class="tools"><input id="q" type="search" placeholder="搜尋書名（中文或英文）" aria-label="搜尋書名" value="${esc(LQ)}">
+    <div class="seg" id="aut" role="group" aria-label="作者">${[['','全部'],['Witness Lee','李常受'],['Watchman Nee','倪柝聲']].map(([k,v])=>`<button type="button" data-a="${k}" aria-pressed="${LAU===k}">${v}</button>`).join('')}</div></div><div id="cards"></div>`;
+  $('#main').innerHTML=h;
+  $('#q').oninput=e=>{LQ=e.target.value;renderCards();};
+  document.querySelectorAll('#aut button').forEach(b=>b.onclick=()=>{LAU=b.dataset.a;document.querySelectorAll('#aut button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderCards();});
+  renderCards();
+}
+function renderCards(){
+  const q=LQ.trim().toLowerCase();
+  const hit=b=>(!LAU||b.au===LAU)&&(!q||b.zt.toLowerCase().includes(q)||b.et.toLowerCase().includes(q)||(AU[b.au]||'').includes(q));
+  let h='', total=0;
+  for(const cat of CATS){
+    const bs=LIB.filter(b=>(b.cat||'其他')===cat&&hit(b)); if(!bs.length) continue; total+=bs.length;
+    h+=`<section class="aut"><h2>${esc(cat)}<small>${bs.length} 本</small></h2><div class="cards">`;
+    for(const b of bs){
+      const r=readOf(b.id);
+      h+=`<a class="card" href="#${b.id}"><b>${esc(b.zt)}</b><i>${esc(b.et)}</i><small>${esc(AU[b.au]||b.au)}・${b.nc} 篇・${b.nd} 天${r?`・已讀 ${r} 天`:''}</small>${r?`<div class="bar-p"><span style="width:${Math.round(r/b.nd*100)}%"></span></div>`:''}</a>`;
     }
     h+='</div></section>';
   }
-  $('#main').innerHTML=h;
+  $('#cards').innerHTML=total?h:'<p class="empty">找不到符合的書。</p>';
 }
-function showBook(id){
-  const b=LIB.find(x=>x.id===id); if(!b) return showLib();
+
+// ---------- 一本書 ----------
+async function getBook(id){
+  const meta=LIB.find(x=>x.id===id); if(!meta) return null;
+  if(!BOOKS[id]){ $('#main').innerHTML='<div class="loading">載入中…</div>';
+    try{ BOOKS[id]=await fetch(`books/${id}.json?v=${meta.v||1}`).then(r=>r.json()); }
+    catch(e){ $('#main').innerHTML='<div class="loading">讀不到這本書，請重新整理頁面。</div>'; return null; } }
+  return BOOKS[id];
+}
+function dayInfo(b){
+  if(b._di) return b._di;
+  const np={}, seen={};
+  b.d.forEach(d=>d.forEach(([ci])=>np[ci]=(np[ci]||0)+1));
+  return b._di=b.d.map(d=>d.map(([ci,a,e])=>{seen[ci]=(seen[ci]||0)+1;return {ci,a,e,p:seen[ci],np:np[ci]};}));
+}
+const partTxt=s=>s.np>1?`（${s.p}/${s.np}）`:'';
+function dayLabel(b,s){   // 這一天的第一個小標題；沒有小標題就用第一段的開頭
+  const rows=b.c[s.ci].r.slice(s.a,s.e);
+  for(const r of rows){ if(!Array.isArray(r)) return plainT(r.h[0]); const x=r[0].find(x=>x.startsWith('<h>')); if(x) return plainT(x); }
+  const p=rows.find(r=>Array.isArray(r)&&r[0].length); if(!p) return '';
+  const t=plainT(p[0][0]); return t.length>22?t.slice(0,22)+'…':t;
+}
+function nextDay(id,N){
+  const pos=load('lib-pos',{})[id];
+  if(!pos) return 1;
+  return readSet.has(`${id}-d${pos}`)?Math.min(pos+1,N):pos;
+}
+async function showBook(id){
+  const meta=LIB.find(x=>x.id===id); if(!meta) return showLib();
+  const b=await getBook(id); if(!b||location.hash.slice(1)!==id) return;
   cur={b:id}; document.title=`${b.zt} · 屬靈書報中英對照`; $('#subtitle').textContent=b.zt;
+  const di=dayInfo(b), N=b.d.length, r=readOf(id), nx=nextDay(id,N);
   let h=`<div class="crumb"><a href="#">← 書庫</a></div><section class="libhead"><h1>${esc(b.zt)}</h1><div class="ent">${esc(b.et)}</div>
-    <p>${esc(AU[b.au]||b.au)}・${b.ch.length} 篇・約 ${mins(b)} 分鐘${readOf(id)?`・已讀 ${readOf(id)} 篇`:''}</p></section><ol class="toc">`;
-  b.ch.forEach(([zt,et,mn],i)=>{
-    const rd=readSet.has(`${id}-${i+1}`);
-    h+=`<li class="${rd?'rd':''}"><a href="#${id}-${i+1}"><span class="n">${rd?'✓':i+1}</span><span class="zt">${esc(zt)}</span><span class="mn">${Math.round(mn)} 分</span><span class="et">${esc(et)}</span></a></li>`;
+    <p>${esc(AU[b.au]||b.au)}・${b.c.length} 篇・${N} 天・每天約 10 分鐘${r?`・已讀 ${r} 天`:''}</p>
+    ${r?`<div class="bar-p"><span style="width:${Math.round(r/N*100)}%"></span></div>`:''}</section>
+    <a class="cont" href="#${id}-d${nx}"><span>${load('lib-pos',{})[id]?'繼續讀':'開始讀'}</span><b>第 ${nx} 天</b><span>${esc(b.c[di[nx-1][0].ci].zt)}${partTxt(di[nx-1][0])}</span></a><ol class="toc">`;
+  let lastCh=-1;
+  di.forEach((segs,k)=>{
+    const s0=segs[0];
+    if(s0.ci!==lastCh){ const c=b.c[s0.ci]; h+=`<li class="chh"><span class="zt">${esc(c.zt)}</span><span class="et">${esc(c.et)}</span></li>`; }
+    lastCh=segs[segs.length-1].ci;
+    const lb=(s0.np>1?`${s0.p}/${s0.np}　`:'')+dayLabel(b,s0)+segs.slice(1).map(s=>`＋${b.c[s.ci].zt}${partTxt(s)}`).join('');
+    const rd=readSet.has(`${id}-d${k+1}`);
+    h+=`<li class="${rd?'rd':''}${k+1===nx?' now':''}"><a href="#${id}-d${k+1}"><span class="n">${rd?'✓ ':''}第 ${k+1} 天</span><span class="lb">${esc(lb)}</span><span class="mn">${Math.round(b.dm[k])} 分</span></a></li>`;
   });
   $('#main').innerHTML=h+'</ol>';
 }
@@ -438,40 +501,53 @@ function rowHTML(r){
   const [z,e]=r, one=x=>x.startsWith('<h>')?`<h3>${fmt(x.slice(3))}</h3>`:`<p>${fmt(x)}</p>`;
   return `<div class="row${!z.length||!e.length?' only':''}"><div class="col zh">${z.map(one).join('')}</div><div class="col en">${e.map(one).join('')}</div></div>`;
 }
-async function showChap(id,n){
+const plainT=s=>s.replace(/^<h>/,'').replace(/[^]*/g,'').replace(//g,'');
+async function showDay(id,n){
   const meta=LIB.find(x=>x.id===id); if(!meta) return showLib();
-  if(!BOOKS[id]){ $('#main').innerHTML='<div class="loading">載入中…</div>';
-    try{ BOOKS[id]=await fetch(`books/${id}.json?v=${meta.v||1}`).then(r=>r.json()); }catch(e){ $('#main').innerHTML='<div class="loading">讀不到這本書，請重新整理頁面。</div>'; return; } }
-  const b=BOOKS[id], N=b.c.length; n=Math.min(Math.max(n,1),N); const c=b.c[n-1];
-  cur={b:id,c:n}; document.title=`${c.zt} · ${b.zt}`; $('#subtitle').textContent=b.zt;
-  let h=`<div class="crumb"><a href="#">書庫</a> › <a href="#${id}">${esc(b.zt)}</a></div>
-  <section class="dayhead"><div class="eyebrow">${esc(b.zt)}　·　${n} / ${N}</div><h1>${esc(c.zt)}</h1><div class="ent">${esc(c.et)}</div>
-    <div class="meta"><span>約 <b>${Math.round(c.zc/350+c.ew/150)}</b> 分鐘</span><span>中文 <b>${c.zc.toLocaleString()}</b> 字</span><span>English <b>${c.ew.toLocaleString()}</b> words</span><span class="tip">點英文單字可看中文意思</span></div></section>
-  <div class="sec">${c.r.map(rowHTML).join('')}</div>
-  <div class="foot"><label class="done"><input type="checkbox" id="doneBox" ${readSet.has(id+'-'+n)?'checked':''}> 這篇讀完了</label>
-    <div class="navs"><button class="btn" id="prev" ${n<=1?'disabled':''}>← 上一篇</button><button class="btn" id="up">篇目</button><button class="btn" id="next" ${n>=N?'disabled':''}>下一篇 →</button></div></div>`;
+  const want=location.hash; const b=await getBook(id); if(!b||location.hash!==want) return;
+  const N=b.d.length; n=Math.min(Math.max(n,1),N);
+  const segs=dayInfo(b)[n-1], c0=b.c[segs[0].ci];
+  cur={b:id,d:n}; document.title=`第 ${n} 天 · ${b.zt}`; $('#subtitle').textContent=b.zt;
+  let zc=0, ew=0, body='';
+  segs.forEach((s,k)=>{
+    const c=b.c[s.ci], rows=c.r.slice(s.a,s.e);
+    if(k>0) body+=`<div class="row hrow chap"><div class="col zh"><h2>${fmt(c.zt)}${partTxt(s)}</h2></div><div class="col en"><h2>${fmt(c.et)}</h2></div></div>`;
+    rows.forEach(r=>{const [z,e]=Array.isArray(r)?r:[[r.h[0]],[r.h[1]]]; z.forEach(x=>zc+=plainT(x).replace(/\s/g,'').length); e.forEach(x=>ew+=plainT(x).split(/\s+/).filter(Boolean).length);});
+    body+=rows.map(rowHTML).join('');
+  });
+  const h=`<div class="crumb"><a href="#">書庫</a> › <a href="#${id}">${esc(b.zt)}</a></div>
+  <section class="dayhead"><div class="eyebrow">${esc(b.zt)}　·　第 ${n} 天 / ${N}</div><h1>${esc(c0.zt)}${partTxt(segs[0])}</h1><div class="ent">${esc(c0.et)}</div>
+    <div class="meta"><span>約 <b>${Math.max(1,Math.round(b.dm[n-1]))}</b> 分鐘</span><span>中文 <b>${zc.toLocaleString()}</b> 字</span><span>English <b>${ew.toLocaleString()}</b> words</span><span class="tip">點英文單字可看中文意思</span></div></section>
+  <div class="sec">${body}</div>
+  <div class="foot"><label class="done"><input type="checkbox" id="doneBox" ${readSet.has(id+'-d'+n)?'checked':''}> 今天這份讀完了</label>
+    <div class="navs"><button class="btn" id="prev" ${n<=1?'disabled':''}>← 前一天</button><button class="btn" id="up">目錄</button><button class="btn" id="next" ${n>=N?'disabled':''}>後一天 →</button></div></div>`;
   $('#main').innerHTML=h;
-  $('#prev').onclick=()=>location.hash=`${id}-${n-1}`; $('#next').onclick=()=>location.hash=`${id}-${n+1}`; $('#up').onclick=()=>location.hash=id;
-  $('#doneBox').onchange=e=>{e.target.checked?readSet.add(id+'-'+n):readSet.delete(id+'-'+n);save('lib-read',[...readSet]);};
-  save('lib-last',`${id}-${n}`);
+  $('#prev').onclick=()=>location.hash=`${id}-d${n-1}`; $('#next').onclick=()=>location.hash=`${id}-d${n+1}`; $('#up').onclick=()=>location.hash=id;
+  $('#doneBox').onchange=e=>{e.target.checked?readSet.add(id+'-d'+n):readSet.delete(id+'-d'+n);save('lib-read',[...readSet]);};
+  save('lib-last',`${id}-d${n}`); const pos=load('lib-pos',{}); pos[id]=n; save('lib-pos',pos);
+}
+async function oldChap(id,n){   // 舊連結 #b008-14（第 14 篇）→ 那一篇的第一天
+  const b=await getBook(id); if(!b) return;
+  const k=b.d.findIndex(d=>d.some(([ci])=>ci===n-1));
+  location.replace(`#${id}-d${k<0?1:k+1}`);
 }
 function route(){
   hideWord();
-  const h=location.hash.slice(1), m=/^(b\d+)(?:-(\d+))?$/.exec(h);
-  if(!m) showLib(); else if(m[2]) showChap(m[1],+m[2]); else showBook(m[1]);
+  const h=location.hash.slice(1), m=/^(b\d+)(?:-(d)?(\d+))?$/.exec(h);
+  if(!m) showLib(); else if(m[3]) (m[2]?showDay(m[1],+m[3]):oldChap(m[1],+m[3])); else showBook(m[1]);
   window.scrollTo(0,0);
 }
 $('#openList').onclick=()=>{ location.hash=cur&&cur.b?cur.b:''; };
 document.addEventListener('keydown',e=>{
-  if(document.querySelector('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!cur||!cur.c) return;
+  if(document.querySelector('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!cur||!cur.d) return;
   if(e.key==='ArrowRight'&&!$('#next').disabled) $('#next').click(); if(e.key==='ArrowLeft'&&!$('#prev').disabled) $('#prev').click();
 });
 window.addEventListener('hashchange',route);
 setMode(load('br-mode','pair'));
 readSet=new Set(load('lib-read',[]));
 fetch('library.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{LIB=j; route();
-  fetch('verses.json?v=1').then(r=>r.json()).then(v=>{VERSES=v;}).catch(()=>{});
-  fetch('gloss.json?v=1').then(r=>r.json()).then(g=>{GLOSS=g;}).catch(()=>{});
+  fetch('verses.json?v=2').then(r=>r.json()).then(v=>{VERSES=v;}).catch(()=>{});
+  fetch('gloss.json?v=2').then(r=>r.json()).then(g=>{GLOSS=g;}).catch(()=>{});
 }).catch(()=>{$('#main').innerHTML='<div class="loading">讀不到書單，請重新整理頁面。</div>';});
 </script>
 
