@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="李常受、倪柝聲屬靈書報一篇一篇中英對照閱讀，經節可點開看恢復本中英文經文，英文單字可點開看詞性與中文意思。">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}</style>
+<title>屬靈書報中英對照</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<style>
+/* Layout: one reading column per day; on wide screens each section sits as a ZH | EN pair, on phones stacked. */
+:root{
+  --bg:#f6f7f4; --paper:#ffffff; --ink:#1f2a2e; --muted:#66737a; --line:#dde2df;
+  --accent:#2f5d62; --accent-soft:#e3eeec; --en:#3c4a6b; --done:#4c7a3f;
+  --zh:"Noto Serif TC","Songti TC","PMingLiU",serif;
+  --enf:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --ui:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141a1c; --paper:#1b2326; --ink:#e3e8e6; --muted:#97a4a8; --line:#2c373a;
+  --accent:#86c0b8; --accent-soft:#223532; --en:#b3c0e0; --done:#9ccc8a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1c; --paper:#1b2326; --ink:#e3e8e6; --muted:#97a4a8; --line:#2c373a;
+  --accent:#86c0b8; --accent-soft:#223532; --en:#b3c0e0; --done:#9ccc8a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1080px;margin:0 auto;padding-block:0 4rem}
+header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);
+  border-bottom:1px solid var(--line);padding-block:.7rem;display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}
+.book{font-family:var(--zh);font-weight:700;font-size:1.05rem;letter-spacing:.04em;margin-right:auto;min-width:0}
+.book small{display:block;font-family:var(--enf);font-weight:400;font-size:.78rem;color:var(--muted);letter-spacing:0}
+.btn{font:inherit;font-size:.9rem;border:1px solid var(--line);background:var(--paper);color:var(--ink);
+  border-radius:8px;padding:.45rem .8rem;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn:focus-visible,.seg button:focus-visible,.daygrid a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn[disabled]{opacity:.4;cursor:default}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--paper)}
+.seg button{font:inherit;font-size:.85rem;border:0;background:none;color:var(--muted);padding:.45rem .7rem;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--paper)}
+
+.dayhead{padding-block:2rem 1rem;display:grid;gap:.4rem}
+.eyebrow{font-size:.8rem;letter-spacing:.12em;color:var(--accent);font-weight:700}
+.dayhead h1{font-family:var(--zh);font-size:clamp(1.6rem,4vw,2.2rem);margin:0;text-wrap:balance}
+.dayhead .ent{font-family:var(--enf);font-style:italic;color:var(--en);font-size:1.1rem}
+.meta{display:flex;flex-wrap:wrap;gap:.5rem 1rem;color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.meta b{color:var(--ink);font-weight:500}
+
+.sec{padding-block:1.2rem;border-top:1px solid var(--line)}
+.dayhead+.sec{border-top:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:0 2.5rem;align-items:start}
+.row+.row{border-top:1px dashed var(--line);padding-top:1rem}
+/* 對照模式：中文字數少、英文較長，中文加大字級與行距，讓左右高度接近 */
+body.m-pair .row .zh p{font-size:1.15rem;line-height:2.25;letter-spacing:.03em}
+.row:hover{background:linear-gradient(var(--accent-soft),var(--accent-soft)) no-repeat left top/3px 100%}
+.col{min-width:0}
+.col h2{margin:0 0 .6rem;font-size:1.08rem;line-height:1.4;text-wrap:balance}
+.zh h2{font-family:var(--zh);color:var(--accent)}
+.en h2{font-family:var(--enf);color:var(--en);font-weight:600}
+.zh p{font-family:var(--zh);font-size:1.08rem;line-height:1.95;margin:0 0 1em;text-indent:2em;text-align:justify}
+.en p{font-family:var(--enf);font-size:1.02rem;line-height:1.7;margin:0 0 1em;color:var(--ink)}
+.en h3{font-family:var(--enf);font-size:1rem;color:var(--en);margin:1.2em 0 .5em}
+.lab{display:none;font-size:.72rem;letter-spacing:.12em;color:var(--muted);margin-bottom:.4rem}
+body.m-zh .en, body.m-en .zh{display:none}
+body.m-zh .sec, body.m-en .sec, body.m-seq .sec{max-width:46rem;margin-inline:auto}
+body.m-zh .row, body.m-en .row, body.m-seq .row{grid-template-columns:1fr}
+body.m-zh .row+.row, body.m-en .row+.row{border-top:0;padding-top:0}
+body.m-seq .en{border-left:3px solid var(--accent-soft);padding-left:1rem;margin-bottom:.6rem}
+@media (max-width:760px){
+  .row{grid-template-columns:1fr}
+  .en{border-left:3px solid var(--accent-soft);padding-left:1rem;margin-bottom:.6rem}
+}
+
+.quiz{margin-top:2rem;padding:1.3rem;background:var(--paper);border:1px solid var(--line);border-radius:12px;max-width:46rem;margin-inline:auto}
+.quiz>h2{font-family:var(--zh);font-size:1.25rem;margin:0 0 .2rem;color:var(--accent)}
+.quiz>.sub{font-size:.85rem;color:var(--muted);margin:0 0 1rem}
+.qi{padding-block:1rem;border-top:1px solid var(--line);display:grid;gap:.55rem}
+.qi .qt{font-family:var(--zh);font-size:1.05rem;line-height:1.7;font-weight:600}
+.qi .qt .en{font-family:var(--enf);font-weight:400;font-style:italic;color:var(--en);font-size:.9rem;margin-left:.3rem}
+.opts{display:grid;gap:.45rem}
+.opt{font:inherit;font-family:var(--zh);text-align:left;font-size:.98rem;line-height:1.6;border:1px solid var(--line);background:var(--bg);
+  color:var(--ink);border-radius:8px;padding:.55rem .8rem;cursor:pointer;display:flex;gap:.6rem}
+.opt .k{font-family:var(--ui);color:var(--muted);font-weight:700}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt[disabled]{cursor:default}
+.opt.right{border-color:var(--done);background:var(--accent-soft)}
+.opt.right .k{color:var(--done)}
+.opt.wrong{border-color:#b5483c;opacity:.8}
+.opt.wrong .k{color:#b5483c}
+.exp{font-size:.92rem;line-height:1.7;color:var(--ink);background:var(--accent-soft);border-radius:8px;padding:.6rem .8rem}
+.exp b{color:var(--accent)}
+.qi textarea{font:inherit;font-family:var(--zh);font-size:.98rem;width:100%;min-height:4.5rem;border:1px solid var(--line);
+  border-radius:8px;padding:.55rem .7rem;background:var(--bg);color:var(--ink);resize:vertical}
+.score{font-size:.9rem;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:.6rem;border-top:1px solid var(--line)}
+a.vr{color:var(--accent);text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
+.en a.vr{color:var(--en)}
+a.vr:hover{text-decoration-style:solid}
+#vpop{width:min(560px,calc(100vw - 32px))}
+#vpop h2{margin:0;font-size:1.05rem}
+#vpop .vl{display:grid;gap:.5rem;margin-top:.8rem}
+#vpop .vl div{display:flex;gap:.6rem;line-height:1.8}
+#vpop .vl b{color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums;min-width:1.6rem;text-align:right}
+#vpop h2 small{display:block;font-weight:400;font-size:.85rem;color:var(--muted);margin-top:.15rem}
+#vpop .vl span{display:grid;gap:.35rem;min-width:0}
+#vpop .vl p{margin:0;text-indent:0;text-align:left;font-weight:400}
+#vpop .vl p.vz{font-family:var(--zh);font-size:1.05rem}
+#vpop .vl p.ve{font-family:var(--enf);font-size:.98rem;color:var(--en);line-height:1.65}
+#vpop .vl span p+p{padding-top:.35rem;border-top:1px dashed var(--line)}
+#vpop .src{font-size:.75rem;color:var(--muted);margin-top:.8rem}
+.en p,.en h2,.en h3,.ent{cursor:help}
+.meta .tip{color:var(--accent)}
+#wpop{position:fixed;z-index:20;max-width:min(300px,calc(100vw - 16px));background:var(--paper);color:var(--ink);
+  border:1px solid var(--line);border-radius:10px;padding:.6rem .8rem;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+#wpop .wh{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap}
+#wpop .wh b{font-family:var(--enf);font-size:1.1rem;color:var(--en)}
+#wpop .wf{font-family:var(--enf);font-size:.85rem;color:var(--muted)}
+#wpop .wp{font-size:.75rem;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:0 .45rem;line-height:1.5}
+#wpop .wm{font-family:var(--zh);font-size:1rem;line-height:1.7;margin-top:.3rem}
+#wpop .wv{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-top:.45rem;padding-top:.4rem;
+  border-top:1px dashed var(--line);font-size:.78rem;color:var(--done)}
+#wpop .wv button{font:inherit;border:0;background:none;color:var(--muted);text-decoration:underline;cursor:pointer;padding:0}
+.btn.sm{font-size:.78rem;padding:.25rem .55rem}
+.vtools{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.6rem}
+#vsort{font:inherit;font-size:.85rem;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);padding:.35rem .5rem}
+#vbody{display:grid}
+.vi{padding:.75rem 0;border-top:1px solid var(--line);display:grid;gap:.3rem}
+.vi.done{opacity:.55}
+.vh{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap}
+.vh b{font-family:var(--enf);font-size:1.1rem;color:var(--en)}
+.vh b.big{font-size:1.6rem}
+.vh .wp{font-size:.72rem;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:0 .45rem;line-height:1.5}
+.vn{font-size:.78rem;color:var(--muted)}
+.vn a{color:var(--accent)}
+.va{margin-left:auto;display:inline-flex;gap:.35rem}
+.vi .wm{font-family:var(--zh);line-height:1.7}
+.vs{font-family:var(--enf);font-size:.92rem;line-height:1.6;color:var(--muted)}
+.vs mark{background:var(--accent-soft);color:var(--ink);border-radius:3px;padding:0 .15em}
+.vq{display:grid;gap:.8rem;padding-top:.4rem}
+.vqs{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.vqn{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;font-size:.95rem}
+.empty{color:var(--muted);padding:1rem 0}
+.foot{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;justify-content:space-between;
+  margin-top:1.5rem;padding:1rem;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.done{display:flex;align-items:center;gap:.5rem;font-size:.95rem;cursor:pointer}
+.done input{width:1.2rem;height:1.2rem;accent-color:var(--done)}
+.navs{display:flex;gap:.5rem;flex-wrap:wrap}
+
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);
+  width:min(640px,calc(100vw - 32px));max-height:85vh;padding:1.2rem}
+dialog::backdrop{background:rgba(10,20,22,.45)}
+.dlghead{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.8rem}
+.dlghead h2{margin:0;font-family:var(--zh);font-size:1.15rem}
+.prog{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.chgroup{margin-bottom:1rem}
+.chgroup h3{font-family:var(--zh);font-size:.95rem;margin:0 0 .45rem;color:var(--accent)}
+.daygrid{display:flex;flex-wrap:wrap;gap:.4rem}
+.daygrid a{display:inline-grid;place-items:center;min-width:2.6rem;height:2.4rem;padding:0 .4rem;border:1px solid var(--line);
+  border-radius:8px;color:var(--ink);text-decoration:none;font-variant-numeric:tabular-nums;font-size:.9rem}
+.daygrid a.read{background:var(--accent-soft);border-color:var(--accent-soft);color:var(--done)}
+.daygrid a.cur{border-color:var(--accent);border-width:2px;font-weight:700}
+.note{font-size:.8rem;color:var(--muted);margin-top:.6rem;line-height:1.6}
+.loading{padding:3rem 0;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.dayhead,.sec{animation:fade .25s ease-out}}
+@keyframes fade{from{opacity:.4}to{opacity:1}}
+</style>
+<style>
+/* 書庫：書單、篇目 */
+.libhead{padding-block:2rem 1rem;display:grid;gap:.4rem}
+.libhead h1{font-family:var(--zh);font-size:clamp(1.6rem,4vw,2.2rem);margin:0}
+.libhead p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.7}
+.aut{margin-top:1.6rem}
+.aut>h2{font-family:var(--zh);font-size:1.05rem;color:var(--accent);margin:0 0 .7rem;letter-spacing:.06em}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:.8rem}
+.card{display:grid;gap:.3rem;padding:1rem;background:var(--paper);border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:var(--zh);font-size:1.1rem}
+.card i{font-family:var(--enf);color:var(--en);font-size:.92rem}
+.card small{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
+.bar-p{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:.3rem}
+.bar-p span{display:block;height:100%;background:var(--done)}
+.toc{list-style:none;margin:1rem 0 0;padding:0;border-top:1px solid var(--line)}
+.toc li a{display:grid;grid-template-columns:2.2rem 1fr auto;gap:.2rem .8rem;align-items:baseline;padding:.75rem .2rem;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+.toc li a:hover{background:var(--accent-soft)}
+.toc .n{color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
+.toc .zt{font-family:var(--zh)}
+.toc .et{grid-column:2;font-family:var(--enf);font-style:italic;color:var(--en);font-size:.9rem}
+.toc .mn{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
+.toc .rd .n{color:var(--done);font-weight:700}
+.crumb{font-size:.85rem;padding-top:1rem}
+.crumb a{color:var(--accent)}
+.row.hrow h2{margin:0}
+.zh h3{font-family:var(--zh);font-size:1rem;color:var(--accent);margin:1.2em 0 .5em}
+.only{opacity:.85}
+</style>
+<script>try{const t=JSON.parse(localStorage.getItem('br-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <div class="book"><a href="#" id="home" style="color:inherit;text-decoration:none">屬靈書報中英對照</a><small id="subtitle">Ministry Books · Chinese–English</small></div>
+    <div class="seg" role="group" aria-label="顯示方式">
+      <button id="m-pair" data-m="pair" aria-pressed="true">對照</button>
+      <button id="m-seq" data-m="seq" aria-pressed="false">先中後英</button>
+      <button id="m-zh" data-m="zh" aria-pressed="false">中</button>
+      <button id="m-en" data-m="en" aria-pressed="false">EN</button>
+    </div>
+    <button class="btn" id="theme" title="切換日間／夜間模式">自動</button>
+    <button class="btn" id="openVoc">生字本</button>
+    <button class="btn" id="openList">篇目</button>
+  </header>
+  <main id="main"><div class="loading">載入中…</div></main>
+</div>
+
+<div id="wpop" role="tooltip" hidden></div>
+
+<dialog id="vocab">
+  <div class="dlghead"><h2>生字本</h2><span class="prog" id="vcount"></span><button class="btn" id="vclose2">關閉</button></div>
+  <div class="vtools">
+    <div class="seg" id="vtab" role="group" aria-label="生字本"><button type="button" data-t="list">清單</button><button type="button" data-t="quiz">複習</button></div>
+    <select id="vsort" aria-label="排序"><option value="new">最近查的</option><option value="many">查最多次</option><option value="az">A–Z</option></select>
+  </div>
+  <div id="vbody"></div>
+  <p class="note">讀的時候點英文單字，就會自動收進生字本。複習時答錯多的字會比較常出現；答對 3 次以上可以標為「已熟」。生字本只存在這台裝置的瀏覽器裏。</p>
+</dialog>
+
+<dialog id="vpop">
+  <div class="dlghead"><h2 id="vtitle"></h2><button class="btn" id="vclose">關閉</button></div>
+  <div class="vl" id="vlist"></div>
+  <p class="src" id="vsrc"></p>
+</dialog>
+
+<script>
+let LIB=[], BOOKS={}, VERSES={}, cur=null, readSet=new Set();
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function load(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function setMode(m){
+  document.body.className='m-'+m;
+  document.querySelectorAll('.bar .seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  save('br-mode',m);
+}
+document.querySelectorAll('.bar .seg button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+const THEMES={auto:'自動',light:'☀ 日間',dark:'☾ 夜間'};
+function setTheme(t){
+  if(t==='light'||t==='dark') document.documentElement.dataset.theme=t;
+  else { t='auto'; delete document.documentElement.dataset.theme; }
+  const b=$('#theme'); b.textContent=THEMES[t]; b.dataset.t=t;
+  b.setAttribute('aria-label','顯示模式：'+THEMES[t].replace(/^\S+ /,''));
+  save('br-theme',t);
+}
+$('#theme').onclick=()=>{const o=['auto','light','dark'];setTheme(o[(o.indexOf($('#theme').dataset.t)+1)%3])};
+setTheme(load('br-theme','auto'));
+const AU={'Witness Lee':'李常受','Watchman Nee':'倪柝聲'};
+const mins=b=>Math.round(b.ch.reduce((s,c)=>s+c[2],0));
+const readOf=id=>[...readSet].filter(k=>k.startsWith(id+'-')).length;
+
+// 內文經節：鍵顯示文字 → 可點連結
+const fmt=s=>esc(s).replace(/([^]*)([^]*)/g,(m,k,l)=>`<a href="#" class="vr" data-k="${k}">${l}</a>`);
+// 中文章數：一、十一、二十、二一、一一九
+function cnum(n){const d='○一二三四五六七八九';if(n<=10)return n===10?'十':d[n];if(n<20)return '十'+(n%10?d[n%10]:'');
+  if(n<100)return d[Math.floor(n/10)]+(n%10?d[n%10]:'十');if(n===100)return '一百';return String(n).split('').map(x=>d[x]).join('');}
+// 點中文或英文經節，都同時顯示中文與英文恢復本；點的那一種排在前面
+function showVerse(k){
+  const p=k.split('|'), pop=$('#vpop'), V=VERSES, bk=V.bk||[];
+  let zt='', et='', ns=[], zv={}, ev={}, first;
+  if(p[0]==='Z'){
+    const it=V.zh&&V.zh[p[1]], q=p[1].split('_'), ch=V.en&&V.en[bk[q[0]-1]+'/'+q[1]];
+    first='zh'; zt=it?it.t:'';
+    if(it) it.v.forEach(([n,t])=>{ns.push(n);zv[n]=t;if(ch&&ch.v[n])ev[n]=ch.v[n];});
+    if(ch&&ch.a&&ns.length) et=ch.a+':'+ns[0]+(ns.length>1?'-'+ns[ns.length-1]:'');
+  }else{
+    const ch=V.en&&V.en[p[1]+'/'+p[2]], a=+p[3], b=+p[4], bi=bk.indexOf(p[1]), zc=V.zc&&V.zc[(bi+1)+'/'+p[2]];
+    first='en'; et=(ch&&ch.a?ch.a:'')+':'+a+(b>a?'-'+b:'');
+    for(let v=a;v<=b;v++){ if(ch&&ch.v[v]){ns.push(v);ev[v]=ch.v[v];} if(zc&&zc[v]){zv[v]=zc[v];if(!ns.includes(v))ns.push(v);} }
+    if(bi>=0&&V.zn) zt=V.zn[bi]+cnum(+p[2])+a+(b>a?'~'+b:'');
+  }
+  $('#vtitle').innerHTML=[first==='zh'?zt:et, first==='zh'?et:zt].filter(Boolean).map((t,i)=>i?`<small>${esc(t)}</small>`:esc(t)).join('');
+  const line=(lang,t)=>t?`<p class="v${lang[0]}">${esc(t)}</p>`:'';
+  $('#vlist').innerHTML=ns.length?ns.map(n=>`<div><b>${n}</b><span>${first==='zh'?line('zh',zv[n])+line('en',ev[n]):line('en',ev[n])+line('zh',zv[n])}</span></div>`).join(''):'<div>經文還在載入，請稍後再點一次。</div>';
+  $('#vsrc').textContent='中文：聖經恢復本（臺灣福音書房）｜English: Holy Bible Recovery Version';
+  pop.className='f-'+first; pop.showModal();
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a.vr'); if(!a) return;
+  e.preventDefault(); showVerse(a.dataset.k);
+});
+
+// 點英文單字 → 顯示詞性與中文意思（代名詞、介係詞、連接詞等不顯示）
+let GLOSS={};
+const POS={'名':'名詞','動':'動詞','形':'形容詞','副':'副詞','專名':'專有名詞','片':'片語','感':'感嘆詞'};
+function wordAt(x,y){
+  let node,off;
+  if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(x,y);if(!p)return;node=p.offsetNode;off=p.offset;}
+  else if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(x,y);if(!r)return;node=r.startContainer;off=r.startOffset;}
+  if(!node||node.nodeType!==3) return;
+  const t=node.data, ok=c=>/[A-Za-z'’-]/.test(c||''); let s=off,e=off;
+  while(s>0&&ok(t[s-1]))s--; while(e<t.length&&ok(t[e]))e++;
+  while(s<e&&/['’-]/.test(t[s]))s++; while(e>s&&/['’-]/.test(t[e-1]))e--;
+  if(e<=s) return;
+  const r=document.createRange(); r.setStart(node,s); r.setEnd(node,e);
+  const b=r.getBoundingClientRect();
+  if(x<b.left-3||x>b.right+3||y<b.top-3||y>b.bottom+3) return;
+  return {w:t.slice(s,e), r, b};
+}
+function hideWord(){ $('#wpop').hidden=true; }
+
+// ---------- 生字本（存在這台裝置的瀏覽器） ----------
+let VOC=load('br-vocab',{});
+const saveVoc=()=>{save('br-vocab',VOC);updVocBtn();};
+function sentenceOf(text,w){
+  const ss=text.replace(/\s+/g,' ').split(/(?<=[.!?;])\s+/);
+  const re=new RegExp('\\b'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b');
+  const s=ss.find(x=>re.test(x))||''; return s.length>240?s.slice(0,240)+'…':s;
+}
+function addVocab(lemma,pos,m,w,s){
+  const k=lemma.toLowerCase(), e=VOC[k]||{k,l:lemma,p:pos,m,n:0,ok:0,bad:0,done:false};
+  e.n++; e.t=Date.now(); e.loc=curLoc(); delete e.d; e.w=w; if(s) e.s=s; e.done=false;
+  VOC[k]=e; saveVoc(); return e;
+}
+function delVocab(k){ delete VOC[k]; saveVoc(); }
+function updVocBtn(){ const n=Object.values(VOC).filter(e=>!e.done).length; $('#openVoc').textContent='生字本'+(n?` ${n}`:''); }
+function hl(s,w){ return esc(s).replace(new RegExp('\\b('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')\\b'),'<mark>$1</mark>'); }
+
+let vTab='list', vSort=load('br-vsort','new');
+function openVoc(){ vTab='list'; renderVoc(); $('#vocab').showModal(); }
+function renderVoc(){
+  const all=Object.values(VOC), todo=all.filter(e=>!e.done);
+  $('#vcount').textContent=`共 ${all.length} 字・已熟 ${all.length-todo.length}`;
+  document.querySelectorAll('#vtab button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===vTab));
+  $('#vsort').hidden=vTab!=='list';
+  if(vTab==='quiz') return renderQuiz();
+  if(!all.length){ $('#vbody').innerHTML='<p class="empty">還沒有生字。讀經文時點英文單字，就會自動收進來。</p>'; return; }
+  const by={new:(a,b)=>b.t-a.t, many:(a,b)=>b.n-a.n||b.t-a.t, az:(a,b)=>a.k.localeCompare(b.k)}[vSort];
+  const list=[...todo.sort(by),...all.filter(e=>e.done).sort(by)];
+  $('#vbody').innerHTML=list.map(e=>`<div class="vi${e.done?' done':''}">
+    <div class="vh"><b>${esc(e.l)}</b><span class="wp">${esc(POS[e.p]||e.p)}</span><span class="vn">查 ${e.n} 次${vlink(e)}</span>
+    <span class="va"><button type="button" class="btn sm" data-done="${esc(e.k)}">${e.done?'取消已熟':'已熟'}</button><button type="button" class="btn sm" data-del="${esc(e.k)}">移除</button></span></div>
+    <div class="wm">${esc(e.m)}</div>${e.s?`<div class="vs">${hl(e.s,e.w||e.l)}</div>`:''}</div>`).join('');
+}
+// 複習：看英文單字與例句，選中文意思
+let Q=null, qScore={r:0,t:0};
+function nextQ(){
+  const pool=Object.values(VOC).filter(e=>!e.done);
+  if(!pool.length){ Q=null; return; }
+  pool.sort((a,b)=>(a.ok-a.bad)-(b.ok-b.bad)||Math.random()-.5);   // 答錯多、答對少的優先
+  const e=pool[Math.floor(Math.random()*Math.min(pool.length,5))];
+  const seen=new Set([e.m]), wrong=[], src=Object.values(GLOSS), same=src.filter(g=>g[1]===e.p);
+  for(let i=0;i<400&&wrong.length<3;i++){ const g=(i<200&&same.length>10?same:src)[Math.floor(Math.random()*(i<200&&same.length>10?same:src).length)]; if(!seen.has(g[2])){seen.add(g[2]);wrong.push(g[2]);} }
+  const opts=[e.m,...wrong].sort(()=>Math.random()-.5);
+  Q={e,opts,ans:opts.indexOf(e.m),picked:null};
+}
+function renderQuiz(){
+  if(!Q) nextQ();
+  if(!Q){ $('#vbody').innerHTML='<p class="empty">生字本裏沒有要複習的字。讀經文時點英文單字收進來，或把「已熟」取消。</p>'; return; }
+  const {e,opts,ans,picked}=Q;
+  $('#vbody').innerHTML=`<div class="vq">
+    <div class="vqs">本次答對 ${qScore.r} / ${qScore.t}</div>
+    <div class="vh"><b class="big">${esc(e.l)}</b><span class="wp">${esc(POS[e.p]||e.p)}</span></div>
+    ${e.s?`<div class="vs">${hl(e.s,e.w||e.l)}</div>`:''}
+    <div class="opts">${opts.map((o,i)=>`<button type="button" class="opt${picked!=null?(i===ans?' right':i===picked?' wrong':''):''}" data-q="${i}" ${picked!=null?'disabled':''}><span class="k">${'ABCD'[i]}</span><span>${esc(o)}</span></button>`).join('')}</div>
+    ${picked!=null?`<div class="vqn"><span>${picked===ans?'答對了！':'正確答案是 '+'ABCD'[ans]}${e.ok>=3&&picked===ans?'，這個字已經答對 '+e.ok+' 次':''}</span>
+      <span class="va">${picked===ans&&e.ok>=3?`<button type="button" class="btn sm" data-qdone>標為已熟</button>`:''}<button type="button" class="btn" data-qnext>下一題</button></span></div>`:''}
+  </div>`;
+}
+$('#vbody').addEventListener('click',ev=>{
+  const t=ev.target.closest('button,a'); if(!t) return;
+  if(t.dataset.done){ const e=VOC[t.dataset.done]; e.done=!e.done; saveVoc(); renderVoc(); }
+  else if(t.dataset.del){ delVocab(t.dataset.del); renderVoc(); }
+  else if(t.dataset.q!=null&&Q&&Q.picked==null){ Q.picked=+t.dataset.q; const ok=Q.picked===Q.ans; Q.e.ok+=ok; Q.e.bad+=!ok; qScore.t++; qScore.r+=ok; saveVoc(); renderQuiz(); }
+  else if('qnext' in t.dataset){ nextQ(); renderQuiz(); }
+  else if('qdone' in t.dataset){ Q.e.done=true; saveVoc(); nextQ(); renderVoc(); }
+  else if('go' in t.dataset){ $('#vocab').close(); }
+});
+document.querySelectorAll('#vtab button').forEach(b=>b.onclick=()=>{vTab=b.dataset.t; if(vTab==='quiz'){Q=null;qScore={r:0,t:0};} renderVoc();});
+$('#vsort').onchange=()=>{vSort=$('#vsort').value; save('br-vsort',vSort); renderVoc();};
+$('#openVoc').onclick=openVoc;
+$('#vclose2').onclick=()=>$('#vocab').close();
+$('#vsort').value=vSort; updVocBtn();
+document.addEventListener('click',e=>{
+  if(e.target.closest('#wpop')) return;
+  const p=e.target.closest('.en p, .en h2, .en h3, .ent');
+  if(!p||e.target.closest('a')||!getSelection().isCollapsed){ hideWord(); return; }
+  const hit=wordAt(e.clientX,e.clientY); if(!hit){ hideWord(); return; }
+  const lw=hit.w.toLowerCase().replace(/’/g,"'").replace(/'s$/,''), g=GLOSS[lw];
+  if(!g){ hideWord(); return; }
+  const [lemma,pos,m]=g, pop=$('#wpop');
+  const ent=addVocab(lemma,pos,m,hit.w,sentenceOf(p.textContent,hit.w));
+  pop.innerHTML=`<div class="wh"><b>${esc(lemma)}</b>${lemma.toLowerCase()!==lw?`<span class="wf">${esc(hit.w)}</span>`:''}<span class="wp">${esc(POS[pos]||pos)}</span></div><div class="wm">${esc(m).replace(/；/g,'；<wbr>')}</div>`
+    +`<div class="wv">★ 已收進生字本${ent.n>1?`（第 ${ent.n} 次查）`:''}<button type="button" data-undo="${esc(ent.k)}">移除</button></div>`;
+  pop.querySelector('[data-undo]').onclick=ev=>{ev.stopPropagation();delVocab(ent.k);hideWord();};
+  pop.hidden=false;
+  const W=pop.offsetWidth, H=pop.offsetHeight, vw=innerWidth, vh=innerHeight;
+  let left=Math.min(Math.max(8,hit.b.left+hit.b.width/2-W/2),vw-W-8);
+  let top=hit.b.bottom+8; if(top+H>vh-8) top=hit.b.top-H-8;
+  pop.style.left=left+'px'; pop.style.top=top+'px';
+  const sel=getSelection(); sel.removeAllRanges(); sel.addRange(hit.r);
+});
+addEventListener('scroll',hideWord,{passive:true});
+addEventListener('keydown',e=>{ if(e.key==='Escape') hideWord(); });
+$('#vclose').onclick=()=>$('#vpop').close();
+$('#vpop').addEventListener('click',e=>{ if(e.target.id==='vpop') $('#vpop').close(); });
+
+
+function curLoc(){ if(!cur||!cur.b) return null; const b=BOOKS[cur.b]; return {h:`#${cur.b}-${cur.c}`, t:`${b.zt} 第 ${cur.c} 篇`}; }
+function vlink(e){ if(e.loc) return `・<a href="${esc(e.loc.h)}" data-go>${esc(e.loc.t)}</a>`; if(e.d) return `・《基本的啟示》第 ${e.d} 天`; return ''; }
+
+function showLib(){
+  cur=null; document.title='屬靈書報中英對照'; $('#subtitle').textContent='Ministry Books · Chinese–English';
+  const by={}; LIB.forEach(b=>(by[b.au]=by[b.au]||[]).push(b));
+  let h=`<section class="libhead"><h1>屬靈書報中英對照</h1><p>每本書一篇一篇中英對照，中文段落旁邊就是英文的同一段。經節可點開看中英文恢復本，英文單字可點開看詞性與中文意思。</p></section>`;
+  for(const au of Object.keys(by)){
+    h+=`<section class="aut"><h2>${esc(AU[au]||au)}</h2><div class="cards">`;
+    for(const b of by[au]){
+      const n=b.ch.length, r=readOf(b.id);
+      h+=`<a class="card" href="#${b.id}"><b>${esc(b.zt)}</b><i>${esc(b.et)}</i><small>${n} 篇・約 ${mins(b)} 分鐘${r?`・已讀 ${r}`:''}</small>${r?`<div class="bar-p"><span style="width:${Math.round(r/n*100)}%"></span></div>`:''}</a>`;
+    }
+    h+='</div></section>';
+  }
+  $('#main').innerHTML=h;
+}
+function showBook(id){
+  const b=LIB.find(x=>x.id===id); if(!b) return showLib();
+  cur={b:id}; document.title=`${b.zt} · 屬靈書報中英對照`; $('#subtitle').textContent=b.zt;
+  let h=`<div class="crumb"><a href="#">← 書庫</a></div><section class="libhead"><h1>${esc(b.zt)}</h1><div class="ent">${esc(b.et)}</div>
+    <p>${esc(AU[b.au]||b.au)}・${b.ch.length} 篇・約 ${mins(b)} 分鐘${readOf(id)?`・已讀 ${readOf(id)} 篇`:''}</p></section><ol class="toc">`;
+  b.ch.forEach(([zt,et,mn],i)=>{
+    const rd=readSet.has(`${id}-${i+1}`);
+    h+=`<li class="${rd?'rd':''}"><a href="#${id}-${i+1}"><span class="n">${rd?'✓':i+1}</span><span class="zt">${esc(zt)}</span><span class="mn">${Math.round(mn)} 分</span><span class="et">${esc(et)}</span></a></li>`;
+  });
+  $('#main').innerHTML=h+'</ol>';
+}
+function rowHTML(r){
+  if(!Array.isArray(r)) return `<div class="row hrow"><div class="col zh"><h2>${fmt(r.h[0])}</h2></div><div class="col en"><h2>${fmt(r.h[1])}</h2></div></div>`;
+  const [z,e]=r, one=x=>x.startsWith('<h>')?`<h3>${fmt(x.slice(3))}</h3>`:`<p>${fmt(x)}</p>`;
+  return `<div class="row${!z.length||!e.length?' only':''}"><div class="col zh">${z.map(one).join('')}</div><div class="col en">${e.map(one).join('')}</div></div>`;
+}
+async function showChap(id,n){
+  const meta=LIB.find(x=>x.id===id); if(!meta) return showLib();
+  if(!BOOKS[id]){ $('#main').innerHTML='<div class="loading">載入中…</div>';
+    try{ BOOKS[id]=await fetch(`books/${id}.json?v=${meta.v||1}`).then(r=>r.json()); }catch(e){ $('#main').innerHTML='<div class="loading">讀不到這本書，請重新整理頁面。</div>'; return; } }
+  const b=BOOKS[id], N=b.c.length; n=Math.min(Math.max(n,1),N); const c=b.c[n-1];
+  cur={b:id,c:n}; document.title=`${c.zt} · ${b.zt}`; $('#subtitle').textContent=b.zt;
+  let h=`<div class="crumb"><a href="#">書庫</a> › <a href="#${id}">${esc(b.zt)}</a></div>
+  <section class="dayhead"><div class="eyebrow">${esc(b.zt)}　·　${n} / ${N}</div><h1>${esc(c.zt)}</h1><div class="ent">${esc(c.et)}</div>
+    <div class="meta"><span>約 <b>${Math.round(c.zc/350+c.ew/150)}</b> 分鐘</span><span>中文 <b>${c.zc.toLocaleString()}</b> 字</span><span>English <b>${c.ew.toLocaleString()}</b> words</span><span class="tip">點英文單字可看中文意思</span></div></section>
+  <div class="sec">${c.r.map(rowHTML).join('')}</div>
+  <div class="foot"><label class="done"><input type="checkbox" id="doneBox" ${readSet.has(id+'-'+n)?'checked':''}> 這篇讀完了</label>
+    <div class="navs"><button class="btn" id="prev" ${n<=1?'disabled':''}>← 上一篇</button><button class="btn" id="up">篇目</button><button class="btn" id="next" ${n>=N?'disabled':''}>下一篇 →</button></div></div>`;
+  $('#main').innerHTML=h;
+  $('#prev').onclick=()=>location.hash=`${id}-${n-1}`; $('#next').onclick=()=>location.hash=`${id}-${n+1}`; $('#up').onclick=()=>location.hash=id;
+  $('#doneBox').onchange=e=>{e.target.checked?readSet.add(id+'-'+n):readSet.delete(id+'-'+n);save('lib-read',[...readSet]);};
+  save('lib-last',`${id}-${n}`);
+}
+function route(){
+  hideWord();
+  const h=location.hash.slice(1), m=/^(b\d+)(?:-(\d+))?$/.exec(h);
+  if(!m) showLib(); else if(m[2]) showChap(m[1],+m[2]); else showBook(m[1]);
+  window.scrollTo(0,0);
+}
+$('#openList').onclick=()=>{ location.hash=cur&&cur.b?cur.b:''; };
+document.addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!cur||!cur.c) return;
+  if(e.key==='ArrowRight'&&!$('#next').disabled) $('#next').click(); if(e.key==='ArrowLeft'&&!$('#prev').disabled) $('#prev').click();
+});
+window.addEventListener('hashchange',route);
+setMode(load('br-mode','pair'));
+readSet=new Set(load('lib-read',[]));
+fetch('library.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{LIB=j; route();
+  fetch('verses.json?v=1').then(r=>r.json()).then(v=>{VERSES=v;}).catch(()=>{});
+  fetch('gloss.json?v=1').then(r=>r.json()).then(g=>{GLOSS=g;}).catch(()=>{});
+}).catch(()=>{$('#main').innerHTML='<div class="loading">讀不到書單，請重新整理頁面。</div>';});
+</script>
+
+</body>
+</html>
