@@ -551,6 +551,7 @@ async function oldChap(id,n){   // 舊連結 #b008-14（第 14 篇）→ 那一�
   location.replace(`#${id}-d${k<0?1:k+1}`);
 }
 function route(){
+  if(!LIB.length) return;   // 還沒輸入密碼或書單還沒載入
   hideWord();
   const h=location.hash.slice(1), m=/^(b\d+)(?:-(d)?(\d+))?$/.exec(h);
   if(!m) showLib(); else if(m[3]) (m[2]?showDay(m[1],+m[3]):oldChap(m[1],+m[3])); else showBook(m[1]);
@@ -564,10 +565,25 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('hashchange',route);
 setMode(load('br-mode','pair'));
 readSet=new Set(load('lib-read',[]));
+function start(){
 fetch('library.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{LIB=j; route();
   fetch('verses.json?v=3').then(r=>r.json()).then(v=>{VERSES.bk=v.bk;VERSES.zn=v.zn;}).catch(()=>{});
   fetch('gloss.json?v=3').then(r=>r.json()).then(g=>{GLOSS=g;}).catch(()=>{});
 }).catch(()=>{$('#main').innerHTML='<div class="loading">讀不到書單，請重新整理頁面。</div>';});
+}
+// 進入網站的密碼（只是入口的門，不是加密）
+const PASS='ed32b6063af1e8d42bdc91cac1ceb1baeaef938df2161f9f907242273dce2f64';
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('lib:'+s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+if(load('lib-pass','')===PASS) start();
+else{
+  $('#main').innerHTML=`<form id="gate" class="libhead" style="max-width:22rem;margin:3rem auto"><h1>請輸入密碼</h1>
+    <input id="pw" type="password" autocomplete="current-password" aria-label="密碼" style="font:inherit;padding:.6rem .8rem;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)">
+    <button class="btn" type="submit">進入</button><p id="pwmsg" role="alert"></p></form>`;
+  $('#pw').focus();
+  $('#gate').onsubmit=async e=>{e.preventDefault();
+    const h=await sha($('#pw').value.trim().toUpperCase());
+    if(h===PASS){save('lib-pass',h);start();} else {$('#pwmsg').textContent='密碼不對，請再試一次。';$('#pw').select();}};
+}
 </script>
 
 </body>
