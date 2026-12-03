@@ -455,14 +455,15 @@ async function getBook(id){
   const meta=LIB.find(x=>x.id===id); if(!meta) return null;
   if(!BOOKS[id]){ $('#main').innerHTML='<div class="loading">載入中…</div>';
     try{
-      if(window.PACK){ const p=await fetchPack(`books/${id}.gz?v=${meta.v||1}`); BOOKS[id]=p.b; mergeV(p.v); }
+      if(window.PACK){ const p=await fetchPack(`books/${id}.txt?v=${meta.v||1}`); BOOKS[id]=p.b; mergeV(p.v); }
       else{ BOOKS[id]=await fetch(`books/${id}.json?v=${meta.v||1}`).then(r=>r.json());
         fetch(`books/${id}.v.json?v=${meta.vv||1}`).then(r=>r.json()).then(mergeV).catch(()=>{}); }
     }catch(e){ $('#main').innerHTML='<div class="loading">讀不到這本書，請重新整理頁面。</div>'; return null; } }
   return BOOKS[id];
 }
 async function fetchPack(url){   // Claude 網頁版：每本書（含經文）壓成一個 .gz
-  const buf=new Uint8Array(await fetch(url).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer();}));
+  const b64=(await fetch(url).then(r=>{if(!r.ok)throw r.status;return r.text();})).trim();
+  const buf=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
   const txt=(buf[0]===0x1f&&buf[1]===0x8b)
     ? await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
     : new TextDecoder().decode(buf);
