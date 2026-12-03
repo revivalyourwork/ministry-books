@@ -266,7 +266,7 @@ function setTheme(t){
 }
 $('#theme').onclick=()=>{const o=['auto','light','dark'];setTheme(o[(o.indexOf($('#theme').dataset.t)+1)%3])};
 setTheme(load('br-theme','auto'));
-const AU={'Witness Lee':'李常受','Watchman Nee':'倪柝聲'};
+const AU={'Witness Lee':'李常受','Watchman Nee':'倪柝聲','other':'其他作者'};
 const CATS=['福音','造就','召會與事奉','讀經','傳記及文集','其他'];
 const readOf=id=>{let n=0;for(const k of readSet) if(k.startsWith(id+'-d')) n++;return n;};
 
@@ -454,9 +454,25 @@ function renderCards(){
 async function getBook(id){
   const meta=LIB.find(x=>x.id===id); if(!meta) return null;
   if(!BOOKS[id]){ $('#main').innerHTML='<div class="loading">載入中…</div>';
-    try{ BOOKS[id]=await fetch(`books/${id}.json?v=${meta.v||1}`).then(r=>r.json()); }
-    catch(e){ $('#main').innerHTML='<div class="loading">讀不到這本書，請重新整理頁面。</div>'; return null; } }
+    try{
+      if(window.PACK){ const p=await fetchPack(`books/${id}.gz?v=${meta.v||1}`); BOOKS[id]=p.b; mergeV(p.v); }
+      else{ BOOKS[id]=await fetch(`books/${id}.json?v=${meta.v||1}`).then(r=>r.json());
+        fetch(`books/${id}.v.json?v=${meta.vv||1}`).then(r=>r.json()).then(mergeV).catch(()=>{}); }
+    }catch(e){ $('#main').innerHTML='<div class="loading">讀不到這本書，請重新整理頁面。</div>'; return null; } }
   return BOOKS[id];
+}
+async function fetchPack(url){   // Claude 網頁版：每本書（含經文）壓成一個 .gz
+  const buf=new Uint8Array(await fetch(url).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer();}));
+  const txt=(buf[0]===0x1f&&buf[1]===0x8b)
+    ? await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+    : new TextDecoder().decode(buf);
+  return JSON.parse(txt);
+}
+function mergeV(v){   // 這本書引用到的經文併進 VERSES
+  const V=VERSES; V.zh=V.zh||{}; V.en=V.en||{}; V.zc=V.zc||{};
+  Object.assign(V.zh,v.zh||{});
+  for(const k in v.en||{}){ const t=V.en[k]||(V.en[k]={a:v.en[k].a,v:{}}); Object.assign(t.v,v.en[k].v); }
+  for(const k in v.zc||{}) Object.assign(V.zc[k]||(V.zc[k]={}),v.zc[k]);
 }
 function dayInfo(b){
   if(b._di) return b._di;
@@ -483,6 +499,8 @@ async function showBook(id){
   const di=dayInfo(b), N=b.d.length, r=readOf(id), nx=nextDay(id,N);
   let h=`<div class="crumb"><a href="#">← 書庫</a></div><section class="libhead"><h1>${esc(b.zt)}</h1><div class="ent">${esc(b.et)}</div>
     <p>${esc(AU[b.au]||b.au)}・${b.c.length} 篇・${N} 天・每天約 10 分鐘${r?`・已讀 ${r} 天`:''}</p>
+    ${meta.loose?`<p>※ 這本書的中文和英文版本有出入（例如中文是較早的版本），段落只能大致對照。</p>`:''}
+    ${b.link?`<p><a href="${esc(b.link)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(b.lt||'另一個版本')} ↗</a></p>`:''}
     ${r?`<div class="bar-p"><span style="width:${Math.round(r/N*100)}%"></span></div>`:''}</section>
     <a class="cont" href="#${id}-d${nx}"><span>${load('lib-pos',{})[id]?'繼續讀':'開始讀'}</span><b>第 ${nx} 天</b><span>${esc(b.c[di[nx-1][0].ci].zt)}${partTxt(di[nx-1][0])}</span></a><ol class="toc">`;
   let lastCh=-1;
@@ -546,8 +564,8 @@ window.addEventListener('hashchange',route);
 setMode(load('br-mode','pair'));
 readSet=new Set(load('lib-read',[]));
 fetch('library.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{LIB=j; route();
-  fetch('verses.json?v=2').then(r=>r.json()).then(v=>{VERSES=v;}).catch(()=>{});
-  fetch('gloss.json?v=2').then(r=>r.json()).then(g=>{GLOSS=g;}).catch(()=>{});
+  fetch('verses.json?v=3').then(r=>r.json()).then(v=>{VERSES.bk=v.bk;VERSES.zn=v.zn;}).catch(()=>{});
+  fetch('gloss.json?v=3').then(r=>r.json()).then(g=>{GLOSS=g;}).catch(()=>{});
 }).catch(()=>{$('#main').innerHTML='<div class="loading">讀不到書單，請重新整理頁面。</div>';});
 </script>
 
