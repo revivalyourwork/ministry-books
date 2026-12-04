@@ -440,14 +440,29 @@ function renderCards(){
   let h='', total=0;
   for(const cat of CATS){
     const bs=LIB.filter(b=>(b.cat||'其他')===cat&&hit(b)); if(!bs.length) continue; total+=bs.length;
-    h+=`<section class="aut"><h2>${esc(cat)}<small>${bs.length} 本</small></h2><div class="cards">`;
-    for(const b of bs){
-      const r=readOf(b.id);
-      h+=`<a class="card" href="#${b.id}"><b>${esc(b.zt)}</b><i>${esc(b.et)}</i><small>${esc(AU[b.au]||b.au)}・${b.nc} 篇・${b.nd} 天${r?`・已讀 ${r} 天`:''}</small>${r?`<div class="bar-p"><span style="width:${Math.round(r/b.nd*100)}%"></span></div>`:''}</a>`;
+    if(cat==='生命讀經'&&!q){   // 生命讀經：首頁只放一個入口
+      const all=LIB.filter(b=>b.cat===cat), nd=all.reduce((s,b)=>s+b.nd,0), nc=all.reduce((s,b)=>s+b.nc,0), r=all.reduce((s,b)=>s+readOf(b.id),0);
+      h+=`<section class="aut"><h2>${esc(cat)}</h2><div class="cards"><a class="card" href="#ls"><b>生命讀經</b><i>Life-Study of the Bible</i><small>李常受・${all.length} 冊・${nc.toLocaleString()} 篇・${nd.toLocaleString()} 天${r?`・已讀 ${r} 天`:''}</small></a></div></section>`;
+      continue;
     }
+    h+=`<section class="aut"><h2>${esc(cat)}<small>${bs.length} 本</small></h2><div class="cards">`;
+    for(const b of bs) h+=card(b);
     h+='</div></section>';
   }
   $('#cards').innerHTML=total?h:'<p class="empty">找不到符合的書。</p>';
+}
+function card(b){
+  const r=readOf(b.id);
+  return `<a class="card" href="#${b.id}"><b>${esc(b.zt)}</b><i>${esc(b.et)}</i><small>${esc(AU[b.au]||b.au)}・${b.nc} 篇・${b.nd} 天${r?`・已讀 ${r} 天`:''}</small>${r?`<div class="bar-p"><span style="width:${Math.round(r/b.nd*100)}%"></span></div>`:''}</a>`;
+}
+// 生命讀經入口：舊約、新約各卷
+function showLS(){
+  cur=null; document.title='生命讀經 · 屬靈書報中英對照'; $('#subtitle').textContent='生命讀經';
+  const all=LIB.filter(b=>b.cat==='生命讀經'), num=b=>+b.id.slice(1);
+  const ot=all.filter(b=>num(b)>=520).sort((a,b)=>num(a)-num(b)), nt=all.filter(b=>num(b)<520).sort((a,b)=>num(a)-num(b));
+  const nd=all.reduce((s,b)=>s+b.nd,0);
+  $('#main').innerHTML=`<div class="crumb"><a href="#">← 書庫</a></div><section class="libhead"><h1>生命讀經</h1><div class="ent">Life-Study of the Bible</div><p>李常受・${all.length} 冊・${nd.toLocaleString()} 天・每天約 10 分鐘</p></section>`+
+    [['舊約',ot],['新約',nt]].map(([t,bs])=>`<section class="aut"><h2>${t}<small>${bs.length} 冊</small></h2><div class="cards">${bs.map(card).join('')}</div></section>`).join('');
 }
 
 // ---------- 一本書 ----------
@@ -498,7 +513,7 @@ async function showBook(id){
   const b=await getBook(id); if(!b||location.hash.slice(1)!==id) return;
   cur={b:id}; document.title=`${b.zt} · 屬靈書報中英對照`; $('#subtitle').textContent=b.zt;
   const di=dayInfo(b), N=b.d.length, r=readOf(id), nx=nextDay(id,N);
-  let h=`<div class="crumb"><a href="#">← 書庫</a></div><section class="libhead"><h1>${esc(b.zt)}</h1><div class="ent">${esc(b.et)}</div>
+  let h=`<div class="crumb"><a href="#">← 書庫</a>${meta.cat==='生命讀經'?' › <a href="#ls">生命讀經</a>':''}</div><section class="libhead"><h1>${esc(b.zt)}</h1><div class="ent">${esc(b.et)}</div>
     <p>${esc(AU[b.au]||b.au)}・${b.c.length} 篇・${N} 天・每天約 10 分鐘${r?`・已讀 ${r} 天`:''}</p>
     ${meta.loose?`<p>※ 這本書的中文和英文版本有出入（例如中文是較早的版本），段落只能大致對照。</p>`:''}
     ${b.link?`<p><a href="${esc(b.link)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(b.lt||'另一個版本')} ↗</a></p>`:''}
@@ -534,7 +549,7 @@ async function showDay(id,n){
     rows.forEach(r=>{const [z,e]=Array.isArray(r)?r:[[r.h[0]],[r.h[1]]]; z.forEach(x=>zc+=plainT(x).replace(/\s/g,'').length); e.forEach(x=>ew+=plainT(x).split(/\s+/).filter(Boolean).length);});
     body+=rows.map(rowHTML).join('');
   });
-  const h=`<div class="crumb"><a href="#">書庫</a> › <a href="#${id}">${esc(b.zt)}</a></div>
+  const h=`<div class="crumb"><a href="#">書庫</a> › ${meta.cat==='生命讀經'?'<a href="#ls">生命讀經</a> › ':''}<a href="#${id}">${esc(b.zt)}</a></div>
   <section class="dayhead"><div class="eyebrow">${esc(b.zt)}　·　第 ${n} 天 / ${N}</div><h1>${esc(c0.zt)}${partTxt(segs[0])}</h1><div class="ent">${esc(c0.et)}</div>
     <div class="meta"><span>約 <b>${Math.max(1,Math.round(b.dm[n-1]))}</b> 分鐘</span><span>中文 <b>${zc.toLocaleString()}</b> 字</span><span>English <b>${ew.toLocaleString()}</b> words</span><span class="tip">點英文單字可看中文意思</span></div></section>
   <div class="sec">${body}</div>
@@ -554,7 +569,7 @@ function route(){
   if(!LIB.length) return;   // 還沒輸入密碼或書單還沒載入
   hideWord();
   const h=location.hash.slice(1), m=/^(b\d+)(?:-(d)?(\d+))?$/.exec(h);
-  if(!m) showLib(); else if(m[3]) (m[2]?showDay(m[1],+m[3]):oldChap(m[1],+m[3])); else showBook(m[1]);
+  if(h==='ls') showLS(); else if(!m) showLib(); else if(m[3]) (m[2]?showDay(m[1],+m[3]):oldChap(m[1],+m[3])); else showBook(m[1]);
   window.scrollTo(0,0);
 }
 $('#openList').onclick=()=>{ location.hash=cur&&cur.b?cur.b:''; };
