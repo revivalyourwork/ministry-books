@@ -185,6 +185,12 @@ dialog::backdrop{background:rgba(10,20,22,.45)}
 .card b{font-family:var(--zh);font-size:1.08rem}
 .card i{font-family:var(--enf);color:var(--en);font-size:.9rem}
 .card small{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
+.cardw{position:relative;display:grid}
+.cardw .card{padding-right:2.6rem}
+.fav{position:absolute;top:.55rem;right:.55rem;width:2rem;height:2rem;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:1.15rem;line-height:1;cursor:pointer}
+.fav:hover{background:var(--accent-soft);color:var(--accent)}
+.fav.on,.favbig.on{color:#d49a00}
+.favs>h2{color:#b07f00}
 .empty{color:var(--muted);padding:2rem 0}
 .bar-p{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:.3rem}
 .bar-p span{display:block;height:100%;background:var(--done)}
@@ -448,6 +454,9 @@ function renderCards(){
   const q=LQ.trim().toLowerCase();
   const hit=b=>(!LAU||b.au===LAU)&&(!q||b.zt.toLowerCase().includes(q)||b.et.toLowerCase().includes(q)||(AU[b.au]||'').includes(q));
   let h='', total=0;
+  const favs=FAV.map(id=>LIB.find(b=>b.id===id)).filter(Boolean);
+  if(favs.length&&!q&&!LAU)   // 我的收藏：放最上面，照加入的順序
+    h+=`<section class="aut favs"><h2>★ 我的收藏<small>${favs.length} 本</small></h2><div class="cards">${favs.map(card).join('')}</div></section>`;
   for(const cat of CATS){
     const bs=LIB.filter(b=>(b.cat||'其他')===cat&&hit(b)); if(!bs.length) continue; total+=bs.length;
     if(cat==='生命讀經'&&!q){   // 生命讀經：首頁只放一個入口
@@ -462,9 +471,20 @@ function renderCards(){
   $('#cards').innerHTML=total?h:'<p class="empty">找不到符合的書。</p>';
 }
 function card(b){
-  const r=readOf(b.id);
-  return `<a class="card" href="#${b.id}"><b>${esc(b.zt)}</b><i>${esc(b.et)}</i><small>${esc(AU[b.au]||b.au)}・${b.nc} 篇・${b.nd} 天${r?`・已讀 ${r} 天`:''}</small>${r?`<div class="bar-p"><span style="width:${Math.round(r/b.nd*100)}%"></span></div>`:''}</a>`;
+  const r=readOf(b.id), f=FAV.includes(b.id);
+  return `<div class="cardw"><a class="card" href="#${b.id}"><b>${esc(b.zt)}</b><i>${esc(b.et)}</i><small>${esc(AU[b.au]||b.au)}・${b.nc} 篇・${b.nd} 天${r?`・已讀 ${r} 天`:''}</small>${r?`<div class="bar-p"><span style="width:${Math.round(r/b.nd*100)}%"></span></div>`:''}</a>`+
+    `<button type="button" class="fav${f?' on':''}" data-fav="${b.id}" aria-pressed="${f}" title="${f?'從我的收藏移除':'加入我的收藏'}" aria-label="${f?'從我的收藏移除':'加入我的收藏'}：${esc(b.zt)}">${f?'★':'☆'}</button></div>`;
 }
+// ---------- 我的收藏：只存在這台裝置的瀏覽器（localStorage），不會影響別人 ----------
+let FAV=load('lib-fav',[]);
+function toggleFav(id){
+  FAV=FAV.includes(id)?FAV.filter(x=>x!==id):[...FAV,id]; save('lib-fav',FAV);
+  if(!cur&&$('#cards')) renderCards();
+  else if(location.hash==='#ls') showLS();
+  document.querySelectorAll(`[data-fav="${id}"]`).forEach(b=>{const f=FAV.includes(id);b.classList.toggle('on',f);b.setAttribute('aria-pressed',f);
+    if(b.classList.contains('favbig')) b.textContent=f?'★ 已在我的收藏':'☆ 加入我的收藏'; else b.textContent=f?'★':'☆';});
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fav]'); if(!b) return; e.preventDefault(); e.stopPropagation(); toggleFav(b.dataset.fav);});
 // 生命讀經入口：舊約、新約各卷
 function showLS(){
   cur=null; document.title='生命讀經 · 屬靈書報中英對照'; $('#subtitle').textContent='生命讀經';
@@ -526,6 +546,7 @@ async function showBook(id){
   let h=`<div class="crumb"><a href="#">← 書庫</a>${meta.cat==='生命讀經'?' › <a href="#ls">生命讀經</a>':''}</div><section class="libhead"><h1>${esc(b.zt)}</h1><div class="ent">${esc(b.et)}</div>
     <p>${esc(AU[b.au]||b.au)}・${b.c.length} 篇・${N} 天・每天約 10 分鐘${r?`・已讀 ${r} 天`:''}</p>
     ${meta.loose?`<p>※ 這本書的中文和英文版本有出入（例如中文是較早的版本），段落只能大致對照。</p>`:''}
+    <p><button type="button" class="btn favbig${FAV.includes(id)?' on':''}" data-fav="${id}" aria-pressed="${FAV.includes(id)}">${FAV.includes(id)?'★ 已在我的收藏':'☆ 加入我的收藏'}</button></p>
     ${b.link?`<p><a href="${esc(b.link)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(b.lt||'另一個版本')} ↗</a></p>`:''}
     ${r?`<div class="bar-p"><span style="width:${Math.round(r/N*100)}%"></span></div>`:''}</section>
     <a class="cont" href="#${id}-d${nx}"><span>${load('lib-pos',{})[id]?'繼續讀':'開始讀'}</span><b>第 ${nx} 天</b><span>${esc(b.c[di[nx-1][0].ci].zt)}${partTxt(di[nx-1][0])}</span></a><ol class="toc">`;
