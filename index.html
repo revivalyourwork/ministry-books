@@ -205,6 +205,15 @@ dialog::backdrop{background:rgba(10,20,22,.45)}
 .row.chap{margin-top:2.2rem;padding-top:1.2rem;border-top:2px solid var(--line)}
 .zh h3{font-family:var(--zh);font-size:1rem;color:var(--accent);margin:1.2em 0 .5em}
 .only{opacity:.85}
+/* 畫線 */
+mark.hl{color:inherit;border-radius:2px;padding:0 1px;cursor:pointer}
+.hl-y{background:#fde68a}.hl-g{background:#bbf7d0}.hl-b{background:#bfdbfe}.hl-p{background:#fbcfe8}
+:root[data-theme=dark] .hl-y{background:#7c5e10}:root[data-theme=dark] .hl-g{background:#1f5a3a}:root[data-theme=dark] .hl-b{background:#1e3a6e}:root[data-theme=dark] .hl-p{background:#6b2350}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .hl-y{background:#7c5e10}:root:not([data-theme=light]) .hl-g{background:#1f5a3a}:root:not([data-theme=light]) .hl-b{background:#1e3a6e}:root:not([data-theme=light]) .hl-p{background:#6b2350}}
+#hlbar{position:fixed;z-index:60;display:flex;gap:.3rem;padding:.35rem;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+#hlbar[hidden]{display:none}
+#hlbar button{font:inherit;font-size:.85rem;padding:.35rem .6rem;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);cursor:pointer}
+#hlbar .hlc{color:#222;border-color:transparent}
 </style>
 <script>try{const t=JSON.parse(localStorage.getItem('br-theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 
@@ -227,6 +236,7 @@ dialog::backdrop{background:rgba(10,20,22,.45)}
 </div>
 
 <div id="wpop" role="tooltip" hidden></div>
+<div id="hlbar" role="toolbar" aria-label="畫線" hidden></div>
 
 <dialog id="vocab">
   <div class="dlghead"><h2>生字本</h2><span class="prog" id="vcount"></span><button class="btn" id="vclose2">關閉</button></div>
@@ -530,11 +540,87 @@ async function showBook(id){
   });
   $('#main').innerHTML=h+'</ol>';
 }
-function rowHTML(r){
-  if(!Array.isArray(r)) return `<div class="row hrow"><div class="col zh"><h2>${fmt(r.h[0])}</h2></div><div class="col en"><h2>${fmt(r.h[1])}</h2></div></div>`;
-  const [z,e]=r, one=x=>x.startsWith('<h>')?`<h3>${fmt(x.slice(3))}</h3>`:`<p>${fmt(x)}</p>`;
-  return `<div class="row${!z.length||!e.length?' only':''}"><div class="col zh">${z.map(one).join('')}</div><div class="col en">${e.map(one).join('')}</div></div>`;
+function rowHTML(r,ci,ri){
+  // data-hk：畫線用的位置鍵（第幾篇.第幾列.中/英.第幾段）
+  const k=(s,i)=>ci==null?'':` data-hk="${ci}.${ri}.${s}.${i}"`;
+  if(!Array.isArray(r)) return `<div class="row hrow"><div class="col zh"><h2${k('z',0)}>${fmt(r.h[0])}</h2></div><div class="col en"><h2${k('e',0)}>${fmt(r.h[1])}</h2></div></div>`;
+  const [z,e]=r, one=s=>(x,i)=>x.startsWith('<h>')?`<h3${k(s,i)}>${fmt(x.slice(3))}</h3>`:`<p${k(s,i)}>${fmt(x)}</p>`;
+  return `<div class="row${!z.length||!e.length?' only':''}"><div class="col zh">${z.map(one('z')).join('')}</div><div class="col en">${e.map(one('e')).join('')}</div></div>`;
 }
+
+// ---------- 畫線：只存在這台裝置的瀏覽器（localStorage），不會影響別人 ----------
+let HL=load('lib-hl',{});   // {書id: {位置鍵: [[起,迄,色],...]}}
+const HLC={y:'黃',g:'綠',b:'藍',p:'粉'};
+function textNodes(el){const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);const a=[];while(w.nextNode())a.push(w.currentNode);return a;}
+function offsetIn(el,node,off){const r=document.createRange();r.setStart(el,0);r.setEnd(node,off);return r.toString().length;}
+function paintHL(){
+  if(!cur||!cur.b) return; const book=HL[cur.b]||{};
+  document.querySelectorAll('.sec [data-hk]').forEach(el=>{
+    el.querySelectorAll('mark.hl').forEach(m=>m.replaceWith(...m.childNodes)); el.normalize();
+    const list=(book[el.dataset.hk]||[]).slice().sort((a,b)=>b[0]-a[0]);
+    for(const [s,e,c] of list){
+      let pos=0;
+      for(const t of textNodes(el)){
+        const L=t.length, a=Math.max(s,pos), b=Math.min(e,pos+L);
+        if(a<b){
+          const r=document.createRange(); r.setStart(t,a-pos); r.setEnd(t,b-pos);
+          const m=document.createElement('mark'); m.className='hl hl-'+c; m.dataset.hl=`${s},${e}`;
+          try{ r.surroundContents(m); }catch(err){}
+        }
+        pos+=L;
+      }
+    }
+  });
+}
+function saveHL(){ save('lib-hl',HL); }
+function hlBar(x,y,html){
+  const bar=$('#hlbar'); bar.innerHTML=html; bar.hidden=false;
+  const W=bar.offsetWidth; bar.style.left=Math.min(Math.max(8,x-W/2),innerWidth-W-8)+'px';
+  bar.style.top=Math.max(8,y-bar.offsetHeight-10)+'px';
+}
+function hideHL(){ $('#hlbar').hidden=true; }
+function selInfo(){
+  const sel=getSelection(); if(!sel.rangeCount||sel.isCollapsed) return null;
+  const r=sel.getRangeAt(0), el=r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer.closest('[data-hk]'):r.commonAncestorContainer.parentElement.closest('[data-hk]');
+  if(!el||!el.closest('.sec')) return null;
+  const s=offsetIn(el,r.startContainer,r.startOffset), e=offsetIn(el,r.endContainer,r.endOffset);
+  if(e-s<1) return null;
+  return {el,s,e,rect:r.getBoundingClientRect()};
+}
+function onSel(){
+  if(!$('#wpop').hidden) return;   // 點英文單字查字義時選起來的那個字，不算畫線
+  const i=selInfo(); if(!i){ return; }
+  hlBar(i.rect.left+i.rect.width/2, i.rect.top,
+    Object.entries(HLC).map(([c,n])=>`<button type="button" class="hlc hl-${c}" data-c="${c}" aria-label="畫${n}線">${n}</button>`).join('')+`<button type="button" data-c="x">取消</button>`);
+  $('#hlbar').onclick=ev=>{
+    const c=ev.target.dataset.c; if(!c) return; ev.stopPropagation();
+    if(c!=='x'){
+      const book=HL[cur.b]||(HL[cur.b]={}), arr=book[i.el.dataset.hk]||(book[i.el.dataset.hk]=[]);
+      // 和舊的重疊就合併成一段
+      let s=i.s,e=i.e; const keep=[];
+      for(const h of arr){ if(h[1]<s||h[0]>e) keep.push(h); else { s=Math.min(s,h[0]); e=Math.max(e,h[1]); } }
+      keep.push([s,e,c]); book[i.el.dataset.hk]=keep; saveHL(); paintHL();
+    }
+    getSelection().removeAllRanges(); hideHL();
+  };
+}
+document.addEventListener('mouseup',e=>{ if(e.target.closest('#hlbar')) return; setTimeout(onSel,10); });
+document.addEventListener('touchend',e=>{ if(e.target.closest('#hlbar')) return; setTimeout(onSel,350); });
+document.addEventListener('selectionchange',()=>{ if(getSelection().isCollapsed && !$('#hlbar').matches(':hover')) setTimeout(()=>{ if(getSelection().isCollapsed&&!$('#hlbar').dataset.keep) hideHL(); },200); });
+document.addEventListener('click',e=>{   // 點已畫的線 → 可以移除
+  const m=e.target.closest('mark.hl'); if(!m||!getSelection().isCollapsed||e.target.closest('a')) return;
+  const el=m.closest('[data-hk]'), [s,e2]=m.dataset.hl.split(',').map(Number), rc=m.getBoundingClientRect();
+  e.stopPropagation(); hideWord();
+  hlBar(rc.left+rc.width/2, rc.top, `<button type="button" data-c="del">移除這段畫線</button>`);
+  $('#hlbar').dataset.keep='1';
+  $('#hlbar').onclick=ev=>{
+    if(ev.target.dataset.c!=='del') return; ev.stopPropagation();
+    const book=HL[cur.b]||{}; book[el.dataset.hk]=(book[el.dataset.hk]||[]).filter(h=>!(h[0]===s&&h[1]===e2));
+    if(!book[el.dataset.hk].length) delete book[el.dataset.hk];
+    saveHL(); paintHL(); hideHL(); delete $('#hlbar').dataset.keep;
+  };
+},true);
+document.addEventListener('mousedown',e=>{ if(!e.target.closest('#hlbar')){ delete $('#hlbar').dataset.keep; if(!e.target.closest('mark.hl')) hideHL(); } });
 const plainT=s=>s.replace(/^<h>/,'').replace(/[^]*/g,'').replace(//g,'');
 async function showDay(id,n){
   const meta=LIB.find(x=>x.id===id); if(!meta) return showLib();
@@ -547,17 +633,18 @@ async function showDay(id,n){
     const c=b.c[s.ci], rows=c.r.slice(s.a,s.e);
     if(k>0) body+=`<div class="row hrow chap"><div class="col zh"><h2>${fmt(c.zt)}${partTxt(s)}</h2></div><div class="col en"><h2>${fmt(c.et)}</h2></div></div>`;
     rows.forEach(r=>{const [z,e]=Array.isArray(r)?r:[[r.h[0]],[r.h[1]]]; z.forEach(x=>zc+=plainT(x).replace(/\s/g,'').length); e.forEach(x=>ew+=plainT(x).split(/\s+/).filter(Boolean).length);});
-    body+=rows.map(rowHTML).join('');
+    body+=rows.map((r,j)=>rowHTML(r,s.ci,s.a+j)).join('');
   });
   const h=`<div class="crumb"><a href="#">書庫</a> › ${meta.cat==='生命讀經'?'<a href="#ls">生命讀經</a> › ':''}<a href="#${id}">${esc(b.zt)}</a></div>
   <section class="dayhead"><div class="eyebrow">${esc(b.zt)}　·　第 ${n} 天 / ${N}</div><h1>${esc(c0.zt)}${partTxt(segs[0])}</h1><div class="ent">${esc(c0.et)}</div>
-    <div class="meta"><span>約 <b>${Math.max(1,Math.round(b.dm[n-1]))}</b> 分鐘</span><span>中文 <b>${zc.toLocaleString()}</b> 字</span><span>English <b>${ew.toLocaleString()}</b> words</span><span class="tip">點英文單字可看中文意思</span></div></section>
+    <div class="meta"><span>約 <b>${Math.max(1,Math.round(b.dm[n-1]))}</b> 分鐘</span><span>中文 <b>${zc.toLocaleString()}</b> 字</span><span>English <b>${ew.toLocaleString()}</b> words</span><span class="tip">點英文單字可看中文意思・選取文字可畫線</span></div></section>
   <div class="sec">${body}</div>
   <div class="foot"><label class="done"><input type="checkbox" id="doneBox" ${readSet.has(id+'-d'+n)?'checked':''}> 今天這份讀完了</label>
     <div class="navs"><button class="btn" id="prev" ${n<=1?'disabled':''}>← 前一天</button><button class="btn" id="up">目錄</button><button class="btn" id="next" ${n>=N?'disabled':''}>後一天 →</button></div></div>`;
   $('#main').innerHTML=h;
   $('#prev').onclick=()=>location.hash=`${id}-d${n-1}`; $('#next').onclick=()=>location.hash=`${id}-d${n+1}`; $('#up').onclick=()=>location.hash=id;
   $('#doneBox').onchange=e=>{e.target.checked?readSet.add(id+'-d'+n):readSet.delete(id+'-d'+n);save('lib-read',[...readSet]);};
+  paintHL();
   save('lib-last',`${id}-d${n}`); const pos=load('lib-pos',{}); pos[id]=n; save('lib-pos',pos);
 }
 async function oldChap(id,n){   // 舊連結 #b008-14（第 14 篇）→ 那一篇的第一天
