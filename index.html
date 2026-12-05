@@ -191,6 +191,23 @@ dialog::backdrop{background:rgba(10,20,22,.45)}
 .fav:hover{background:var(--accent-soft);color:var(--accent)}
 .fav.on,.favbig.on{color:#d49a00}
 .favs>h2{color:#b07f00}
+/* 內文搜尋 */
+.slab{color:var(--muted);font-size:.85rem}
+.ssum{color:var(--muted);font-size:.9rem;margin:.6rem 0 0}
+.sbook{margin-top:1.4rem;border-top:1px solid var(--line);padding-top:.8rem}
+.sbook h3{margin:0 0 .5rem;font-family:var(--zh);font-size:1.05rem;display:flex;gap:.6rem;align-items:baseline;flex-wrap:wrap}
+.sbook h3 a{color:var(--accent);text-decoration:none}
+.sbook h3 small{color:var(--muted);font-weight:400;font-size:.8rem}
+.shit{display:grid;gap:.25rem;padding:.6rem .7rem;margin:.35rem 0;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);text-decoration:none}
+.shit:hover{border-color:var(--accent)}
+.sday{color:var(--muted);font-size:.8rem}
+.szh{font-family:var(--zh);line-height:1.8}
+.sen{font-family:var(--enf);color:var(--en);font-size:.92rem;line-height:1.6}
+mark.sh{background:#fde68a;color:inherit;border-radius:2px;padding:0 1px}
+:root[data-theme=dark] mark.sh{background:#7c5e10}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) mark.sh{background:#7c5e10}}
+.row.jump{outline:2px solid var(--accent);outline-offset:4px;border-radius:6px;transition:outline-color 1s}
+.sload,.smore{margin-top:.3rem}
 .empty{color:var(--muted);padding:2rem 0}
 .bar-p{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:.3rem}
 .bar-p span{display:block;height:100%;background:var(--done)}
@@ -235,6 +252,7 @@ mark.hl{color:inherit;border-radius:2px;padding:0 1px;cursor:pointer}
       <button id="m-en" data-m="en" aria-pressed="false">EN</button>
     </div>
     <button class="btn" id="theme" title="切換日間／夜間模式">自動</button>
+    <button class="btn" id="openSearch">搜尋</button>
     <button class="btn" id="openVoc">生字本</button>
     <button class="btn" id="openList">目錄</button>
   </header>
@@ -447,13 +465,14 @@ function showLib(){
     <div class="seg" id="aut" role="group" aria-label="作者">${[['','全部'],['Witness Lee','李常受'],['Watchman Nee','倪柝聲']].map(([k,v])=>`<button type="button" data-a="${k}" aria-pressed="${LAU===k}">${v}</button>`).join('')}</div></div><div id="cards"></div>`;
   $('#main').innerHTML=h;
   $('#q').oninput=e=>{LQ=e.target.value;renderCards();};
+  $('#q').onkeydown=e=>{ if(e.key==='Enter'&&LQ.trim()) location.hash=sHash({q:LQ.trim(),m:'row',s:'all'}); };
   document.querySelectorAll('#aut button').forEach(b=>b.onclick=()=>{LAU=b.dataset.a;document.querySelectorAll('#aut button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderCards();});
   renderCards();
 }
 function renderCards(){
   const q=LQ.trim().toLowerCase();
   const hit=b=>(!LAU||b.au===LAU)&&(!q||b.zt.toLowerCase().includes(q)||b.et.toLowerCase().includes(q)||(AU[b.au]||'').includes(q));
-  let h='', total=0;
+  let h=q?`<a class="cont" href="${sHash({q:LQ.trim(),m:'row',s:'all'})}"><span>在內文中搜尋</span><b>${esc(LQ.trim())}</b><span>找有這些詞的段落</span></a>`:'', total=0;
   const favs=FAV.map(id=>LIB.find(b=>b.id===id)).filter(Boolean);
   if(favs.length&&!q&&!LAU)   // 我的收藏：放最上面，照加入的順序
     h+=`<section class="aut favs"><h2>★ 我的收藏<small>${favs.length} 本</small></h2><div class="cards">${favs.map(card).join('')}</div></section>`;
@@ -468,7 +487,7 @@ function renderCards(){
     for(const b of bs) h+=card(b);
     h+='</div></section>';
   }
-  $('#cards').innerHTML=total?h:'<p class="empty">找不到符合的書。</p>';
+  $('#cards').innerHTML=total?h:h+'<p class="empty">找不到書名符合的書。</p>';
 }
 function card(b){
   const r=readOf(b.id), f=FAV.includes(b.id);
@@ -496,14 +515,21 @@ function showLS(){
 }
 
 // ---------- 一本書 ----------
-async function getBook(id){
+const BOOKP={};   // 同一本書同時只抓一次
+function getBook(id,quiet){
+  if(BOOKS[id]) return Promise.resolve(BOOKS[id]);
+  if(!BOOKP[id]) BOOKP[id]=getBook0(id,quiet).finally(()=>{delete BOOKP[id];});
+  else if(!quiet) $('#main').innerHTML='<div class="loading">載入中…</div>';
+  return BOOKP[id];
+}
+async function getBook0(id,quiet){
   const meta=LIB.find(x=>x.id===id); if(!meta) return null;
-  if(!BOOKS[id]){ $('#main').innerHTML='<div class="loading">載入中…</div>';
+  if(!BOOKS[id]){ if(!quiet) $('#main').innerHTML='<div class="loading">載入中…</div>';
     try{
       if(window.PACK){ const p=await fetchPack(`books/${id}.txt?v=${meta.v||1}`); BOOKS[id]=p.b; mergeV(p.v); }
       else{ BOOKS[id]=await fetch(`books/${id}.json?v=${meta.v||1}`).then(r=>r.json());
         fetch(`books/${id}.v.json?v=${meta.vv||1}`).then(r=>r.json()).then(mergeV).catch(()=>{}); }
-    }catch(e){ $('#main').innerHTML='<div class="loading">讀不到這本書，請重新整理頁面。</div>'; return null; } }
+    }catch(e){ if(!quiet) $('#main').innerHTML='<div class="loading">讀不到這本書，請重新整理頁面。</div>'; return null; } }
   return BOOKS[id];
 }
 async function fetchPack(url){   // Claude 網頁版：每本書（含經文）壓成一個 .gz
@@ -577,7 +603,7 @@ function offsetIn(el,node,off){const r=document.createRange();r.setStart(el,0);r
 function paintHL(){
   if(!cur||!cur.b) return; const book=HL[cur.b]||{};
   document.querySelectorAll('.sec [data-hk]').forEach(el=>{
-    el.querySelectorAll('mark.hl').forEach(m=>m.replaceWith(...m.childNodes)); el.normalize();
+    el.querySelectorAll('mark.hl, mark.sh').forEach(m=>m.replaceWith(...m.childNodes)); el.normalize();
     const list=(book[el.dataset.hk]||[]).slice().sort((a,b)=>b[0]-a[0]);
     for(const [s,e,c] of list){
       let pos=0;
@@ -665,7 +691,7 @@ async function showDay(id,n){
   $('#main').innerHTML=h;
   $('#prev').onclick=()=>location.hash=`${id}-d${n-1}`; $('#next').onclick=()=>location.hash=`${id}-d${n+1}`; $('#up').onclick=()=>location.hash=id;
   $('#doneBox').onchange=e=>{e.target.checked?readSet.add(id+'-d'+n):readSet.delete(id+'-d'+n);save('lib-read',[...readSet]);};
-  paintHL();
+  paintHL(); applyJump();
   save('lib-last',`${id}-d${n}`); const pos=load('lib-pos',{}); pos[id]=n; save('lib-pos',pos);
 }
 async function oldChap(id,n){   // 舊連結 #b008-14（第 14 篇）→ 那一篇的第一天
@@ -673,14 +699,155 @@ async function oldChap(id,n){   // 舊連結 #b008-14（第 14 篇）→ 那一�
   const k=b.d.findIndex(d=>d.some(([ci])=>ci===n-1));
   location.replace(`#${id}-d${k<0?1:k+1}`);
 }
+// ---------- 內文搜尋 ----------
+// 索引（search_index.py）：中文每兩個字、英文單字 → 出現在哪幾天。先用索引找候選的天，再載入那本書逐段核對。
+const SCJK=/[㐀-䶿一-鿿豈-﫿〇]+/g;
+const SSTOP=new Set(`a an the and or but nor so yet for if then than of in on at by to from with into onto upon as is am are was were be been
+being have has had do does did not no it its this that these those he him his she her they them their we us our you your i me my
+s t d ll re ve m who whom which what there here also all any some such very can could may might must shall should will would`.split(/\s+/));
+let SMETA=null; const SHARDS={}; let STOKEN=0, SGROUPS=[];
+function fnv(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return h>>>0;}
+function normZh(s){return s.replace(/裡/g,'裏').replace(/吃/g,'喫').replace(/預/g,'豫').replace(/爲/g,'為').replace(/(?<!所)(?<!顯)(?<!土)著(?!作|者|名)/g,'着');}
+function parseQuery(q){
+  q=q.replace(/[“”「」『』]/g,'"').replace(/　/g,' ');
+  const terms=[]; let m; const re=/"([^"]+)"|(\S+)/g;
+  while((m=re.exec(q))){ let t=(m[1]||m[2]).trim(); if(!t) continue;
+    SCJK.lastIndex=0;
+    if(SCJK.test(t)){ t=normZh(t.replace(/\s+/g,'')); terms.push({zh:true,t}); }
+    else { t=t.toLowerCase().replace(/’/g,"'").replace(/^[^a-z0-9]+|[^a-z0-9]+$/g,''); if(t) terms.push({zh:false,t}); } }
+  terms.forEach(t=>{ if(!t.zh) t.re=enRe(t.t); });
+  return terms;
+}
+function termKeys(tm){
+  if(tm.zh){ const ks=[]; for(const run of tm.t.match(SCJK)||[]) for(let i=0;i+1<run.length;i++){const k=run.slice(i,i+2); if(!ks.includes(k)) ks.push(k);}
+    return ks.length>6?ks.filter((k,i)=>i%2===0||i===ks.length-1):ks; }
+  return (tm.t.match(/[a-z0-9]+/g)||[]).filter(w=>!SSTOP.has(w));
+}
+async function smeta(){ if(!SMETA) SMETA=await fetch('search/meta.json',{cache:'no-cache'}).then(r=>r.json()); return SMETA; }
+async function shard(i){
+  if(!SHARDS[i]){ const M=await smeta();
+    SHARDS[i]=M.pack?fetchPack(`search/s${String(i).padStart(2,'0')}.txt?v=${M.v}`):fetch(`search/s${String(i).padStart(3,'0')}.json?v=${M.v}`).then(r=>r.json()); }
+  return SHARDS[i];
+}
+function decodePost(s,D){
+  const b=Uint8Array.from(atob(s.slice(1)),c=>c.charCodeAt(0)), out=[];
+  if(s[0]==='b'){ for(let i=0;i<b.length;i++) if(b[i]) for(let j=0;j<8;j++) if(b[i]&(1<<j)){const d=i*8+j; if(d<D) out.push(d);} return out; }
+  let d=-1,n=0,sh=0; for(const c of b){ n|=(c&127)<<sh; sh+=7; if(!(c&128)){ d+=n; out.push(d); n=0; sh=0; } } return out;
+}
+function intersect(a,b){ const o=[]; let i=0,j=0; while(i<a.length&&j<b.length){ if(a[i]===b[j]){o.push(a[i]);i++;j++;} else if(a[i]<b[j]) i++; else j++; } return o; }
+function rowTexts(r){ const [z,e]=Array.isArray(r)?r:[[r.h[0]],[r.h[1]]]; return [z.map(plainT).join(''), e.map(plainT).join(' ').replace(/’/g,"'")]; }
+function enRe(t,flags){ return new RegExp('(?<![a-z0-9])'+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+')+'(?![a-z0-9])',flags||'i'); }
+function hasTerm(tm,zt,et){ return tm.zh?zt.includes(tm.t):tm.re.test(et); }
+function snip(text,terms,zh){
+  const ts=terms.filter(t=>t.zh===zh); if(!text) return '';
+  const re=ts.length?new RegExp(ts.map(t=>zh?t.t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'):enRe(t.t).source).join('|'),zh?'g':'gi'):null;
+  let first=0; if(re){ re.lastIndex=0; const m=re.exec(text); if(m) first=m.index; }
+  const W=zh?42:110, a=Math.max(0,first-W), e=Math.min(text.length,first+W*(first?1:2));
+  const part=text.slice(a,e); let h='', p=0;
+  if(re){ re.lastIndex=0; let m; while((m=re.exec(part))){ if(!m[0]){re.lastIndex++;continue;} h+=esc(part.slice(p,m.index))+'<mark class="sh">'+esc(m[0])+'</mark>'; p=m.index+m[0].length; } }
+  h+=esc(part.slice(p)); return (a>0?'…':'')+h+(e<text.length?'…':'');
+}
+function sParams(h){ const p=new URLSearchParams(h); return {q:p.get('q')||'', m:p.get('m')==='day'?'day':'row', s:['fav','ls','other'].includes(p.get('s'))?p.get('s'):'all'}; }
+function sHash(o){ const p=new URLSearchParams(); p.set('q',o.q); if(o.m==='day') p.set('m','day'); if(o.s!=='all') p.set('s',o.s); return '#'+p.toString(); }
+function showSearch(h){
+  cur=null; const o=sParams(h); document.title=(o.q?`搜尋「${o.q}」 · `:'內文搜尋 · ')+'屬靈書報中英對照'; $('#subtitle').textContent='內文搜尋';
+  const seg=(k,list)=>`<div class="seg" role="group">${list.map(([v,t])=>`<button type="button" data-${k}="${v}" aria-pressed="${o[k]===v}">${t}</button>`).join('')}</div>`;
+  $('#main').innerHTML=`<div class="crumb"><a href="#">← 書庫</a></div><section class="libhead"><h1>內文搜尋</h1>
+    <form id="sform" class="tools" role="search"><input id="sq" type="search" value="${esc(o.q)}" placeholder="輸入詞或一段話；多個詞用空格分開" aria-label="搜尋內文"><button class="btn" type="submit">搜尋</button></form>
+    <div class="tools"><span class="slab">範圍</span>${seg('m',[['row','同一段'],['day','同一天']])}<span class="slab">書</span>${seg('s',[['all','全部'],['fav','我的收藏'],['ls','生命讀經'],['other','其他書報']])}</div>
+    <p>中文、英文都可以搜。多個詞用空格分開，要同時出現才算；一段話含空格時用引號框起來，例如 "divine dispensing"。中文至少兩個字。</p></section><div id="sres"></div>`;
+  const go=p=>{ const n={...o,...p,q:$('#sq').value.trim()}; location.hash=sHash(n); };
+  $('#sform').onsubmit=e=>{e.preventDefault(); go({});};
+  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>go({m:b.dataset.m}));
+  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>go({s:b.dataset.s}));
+  if(!o.q){ setTimeout(()=>$('#sq').focus(),50); return; }
+  runSearch(o);
+}
+async function runSearch(o){
+  const token=++STOKEN, box=$('#sres'), terms=parseQuery(o.q);
+  const keys=[...new Set(terms.flatMap(termKeys))];
+  if(!terms.length||!keys.length){ box.innerHTML='<p class="empty">請輸入至少一個兩個字以上的中文詞，或一個英文實詞（the、of 這類太常見的字不算）。</p>'; return; }
+  box.innerHTML='<div class="loading">搜尋中…</div>';
+  let M, lists=[];
+  try{ M=await smeta();
+    for(const k of keys){ const sh=await shard(fnv(k)%M.n); if(token!==STOKEN) return; const s=sh[k];
+      if(!s){ lists=null; break; } lists.push(decodePost(s,M.days)); }
+  }catch(e){ box.innerHTML='<p class="empty">讀不到搜尋索引，請重新整理頁面再試一次。</p>'; return; }
+  let days=lists?lists.sort((a,b)=>a.length-b.length).reduce((a,b)=>intersect(a,b)):[];
+  const starts=M.books, byId={};
+  const okBook=id=>{ const b=LIB.find(x=>x.id===id); if(!b) return false;
+    return o.s==='all'||(o.s==='fav'&&FAV.includes(id))||(o.s==='ls'&&b.cat==='生命讀經')||(o.s==='other'&&b.cat!=='生命讀經'); };
+  let bi=0; for(const d of days){ while(bi+1<starts.length&&starts[bi+1][1]<=d) bi++; const [id,st]=starts[bi]; if(!okBook(id)) continue; (byId[id]=byId[id]||[]).push(d-st); }
+  const groups=Object.entries(byId).map(([id,ds])=>({id,ds,meta:LIB.find(x=>x.id===id),hits:null})).sort((a,b)=>b.ds.length-a.ds.length||(a.id<b.id?-1:1));
+  const cand=groups.reduce((s,g)=>s+g.ds.length,0); SGROUPS=groups;
+  if(!groups.length){ box.innerHTML=`<p class="empty">找不到含有${terms.map(t=>`「${esc(t.t)}」`).join('')}的內容。${o.s!=='all'?'可以把「書」改成「全部」再試試。':''}</p>`; return; }
+  box.innerHTML=`<p class="ssum" id="ssum">可能在 ${groups.length} 本書、約 ${cand.toLocaleString()} 天裏。正在逐本核對…</p>`+
+    groups.map(g=>`<section class="sbook" id="sg-${g.id}"><h3><a href="#${g.id}">${esc(g.meta.zt)}</a><small id="sc-${g.id}">約 ${g.ds.length} 天</small></h3><div class="shits" id="sh-${g.id}"></div><button type="button" class="btn sload" data-g="${g.id}">看這本書的結果</button></section>`).join('');
+  box.querySelectorAll('.sload').forEach(b=>b.onclick=()=>verifyGroup(groups.find(g=>g.id===b.dataset.g),terms,o,token));
+  let shown=0, done=0;
+  for(const g of groups){ if(token!==STOKEN) return; if(shown>=30||done>=6) break; await verifyGroup(g,terms,o,token); shown+=g.hits?g.hits.length:0; done++; }
+  if(token===STOKEN) sSummary(groups,terms);
+}
+function sSummary(groups,terms){
+  const v=groups.filter(g=>g.hits), n=v.reduce((s,g)=>s+g.hits.length,0), left=groups.length-v.length;
+  const el=$('#ssum'); if(el) el.innerHTML=`${terms.map(t=>`「${esc(t.t)}」`).join('＋')}：已核對 ${v.length} 本書，找到 ${n.toLocaleString()} 處。`+(left?`還有 ${left} 本書可能有，點「看這本書的結果」就會核對。`:'');
+}
+async function verifyGroup(g,terms,o,token){
+  const btn=document.querySelector(`.sload[data-g="${g.id}"]`); if(btn){ btn.disabled=true; btn.textContent='載入中…'; }
+  const b=await getBook(g.id,true); if(token!==STOKEN) return;
+  if(!b){ if(btn){ btn.disabled=false; btn.textContent='讀不到這本書，再試一次'; } return; }
+  const di=dayInfo(b), hits=[];
+  for(const d of g.ds){
+    const segs=di[d]; if(!segs) continue;
+    const rows=[]; for(const s of segs) for(let r=s.a;r<s.e;r++){ const [zt,et]=rowTexts(b.c[s.ci].r[r]); rows.push({ci:s.ci,ri:r,zt,et}); }
+    if(o.m==='day'){
+      const ok=terms.every(tm=>rows.some(x=>hasTerm(tm,x.zt,x.et))); if(!ok) continue;
+      const show=rows.filter(x=>terms.some(tm=>hasTerm(tm,x.zt,x.et))).slice(0,3);
+      hits.push({d,rows:show,ci:segs[0].ci});
+    } else {
+      for(const x of rows) if(terms.every(tm=>hasTerm(tm,x.zt,x.et))) hits.push({d,rows:[x],ci:x.ci});
+    }
+  }
+  g.hits=hits;
+  const cnt=document.getElementById('sc-'+g.id); if(cnt) cnt.textContent=hits.length?`${hits.length} ${o.m==='day'?'天':'處'}`:'核對後沒有完全符合的';
+  const box=document.getElementById('sh-'+g.id); if(box) box.innerHTML=hitsHTML(g,b,terms,20);
+  if(btn) btn.remove();
+  const more=box&&box.querySelector('.smore'); if(more) more.onclick=()=>{ box.innerHTML=hitsHTML(g,b,terms,1e9); };
+  if(token===STOKEN) sSummary(SGROUPS,terms);
+}
+function hitsHTML(g,b,terms,lim){
+  return g.hits.slice(0,lim).map(h=>{
+    const c=b.c[h.ci], x0=h.rows[0];
+    return `<a class="shit" href="#${g.id}-d${h.d+1}" data-jump="${x0.ci}.${x0.ri}"><span class="sday">第 ${h.d+1} 天・${esc(c.zt)}</span>`+
+      h.rows.map(x=>`${x.zt?`<span class="szh">${snip(x.zt,terms,true)}</span>`:''}${x.et?`<span class="sen">${snip(x.et,terms,false)}</span>`:''}`).join('')+`</a>`;
+  }).join('')+(g.hits.length>lim?`<button type="button" class="btn smore">顯示這本書全部 ${g.hits.length} 處</button>`:'');
+}
+document.addEventListener('click',e=>{   // 點搜尋結果：記下要跳到哪一段、標出哪些詞
+  const a=e.target.closest('a.shit'); if(!a) return;
+  try{ sessionStorage.setItem('lib-jump',JSON.stringify({h:a.getAttribute('href'),hk:a.dataset.jump,q:(sParams(location.hash.slice(1)).q)})); }catch(err){}
+});
+function applyJump(){
+  let j=null; try{ j=JSON.parse(sessionStorage.getItem('lib-jump')||'null'); }catch(e){}
+  if(!j||j.h!==location.hash) return; try{ sessionStorage.removeItem('lib-jump'); }catch(e){}
+  const el=document.querySelector(`.sec [data-hk^="${j.hk}."]`); if(!el) return;
+  const row=el.closest('.row'), terms=parseQuery(j.q||'');
+  row.querySelectorAll('[data-hk]').forEach(p=>{
+    const zh=p.closest('.zh')!=null, ts=terms.filter(t=>t.zh===zh); if(!ts.length) return;
+    const re=new RegExp(ts.map(t=>zh?t.t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'):enRe(t.t).source).join('|'),zh?'g':'gi');
+    for(const tn of textNodes(p)){ const s=zh?tn.data:tn.data.replace(/’/g,"'"); re.lastIndex=0; const ms=[...s.matchAll(re)].filter(m=>m[0]);
+      for(const m of ms.reverse()){ const r=document.createRange(); r.setStart(tn,m.index); r.setEnd(tn,m.index+m[0].length); const mk=document.createElement('mark'); mk.className='sh'; try{ r.surroundContents(mk); }catch(err){} } }
+  });
+  row.classList.add('jump'); setTimeout(()=>row.scrollIntoView({block:'center'}),30); setTimeout(()=>row.classList.remove('jump'),2500);
+}
 function route(){
   if(!LIB.length) return;   // 還沒輸入密碼或書單還沒載入
   hideWord();
   const h=location.hash.slice(1), m=/^(b\d+)(?:-(d)?(\d+))?$/.exec(h);
-  if(h==='ls') showLS(); else if(!m) showLib(); else if(m[3]) (m[2]?showDay(m[1],+m[3]):oldChap(m[1],+m[3])); else showBook(m[1]);
+  if(h.startsWith('q=')) showSearch(h); else if(h==='ls') showLS(); else if(!m) showLib(); else if(m[3]) (m[2]?showDay(m[1],+m[3]):oldChap(m[1],+m[3])); else showBook(m[1]);
   window.scrollTo(0,0);
 }
 $('#openList').onclick=()=>{ location.hash=cur&&cur.b?cur.b:''; };
+$('#openSearch').onclick=()=>{ location.hash='q='; };
 document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!cur||!cur.d) return;
   if(e.key==='ArrowRight'&&!$('#next').disabled) $('#next').click(); if(e.key==='ArrowLeft'&&!$('#prev').disabled) $('#prev').click();
