@@ -292,6 +292,8 @@ sup.fn:hover,sup.xr:hover{text-decoration:underline}
 .lexm,.lexg,.lexd,.lexo{line-height:1.8;font-size:.92rem;margin:.5rem 0}
 .lexd{white-space:normal;color:var(--ink)}
 .lexlead{color:var(--accent)}
+.bpclose{display:block;margin:.6rem auto .2rem;padding:.35rem 1.4rem;border:1px solid var(--line,#ccc);border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:.88rem;cursor:pointer}
+.bpclose:hover{color:var(--accent);border-color:var(--accent)}
 .lexzt{white-space:pre-wrap;font-family:var(--zh);font-size:.98rem;line-height:1.85;color:var(--ink);margin:.15rem 0 0 1.2em}
 .lexr{line-height:2;font-size:.85rem}
 .lref{color:var(--accent);white-space:nowrap}
@@ -866,7 +868,10 @@ async function showBibleChapter(b,c,hv){
 async function bPanel(v,focus){
   const b=cur&&cur.bible, c=cur&&cur.c; if(!b) return;
   const P=document.getElementById('vp-'+v); if(!P) return;
-  if(!P.hidden&&!focus){ P.hidden=true; return; }
+  // 再點一次同一個節號／註解記號就收起來（點別的記號才是跳到那一則）
+  const key=!focus?'v':focus.n?`n${focus.lang}${focus.n}`:focus.l?`l${focus.l}`:'f';
+  if(!P.hidden&&(!focus||P.dataset.k===key)){ P.hidden=true; return; }
+  P.dataset.k=key;
   const T=await bget('t'+b), ch=T.ch.find(y=>y.c===c);
   const pick=(o)=>Object.entries(o||{}).filter(([k])=>k.split('.')[0]==String(v)).map(([k,t])=>[k.split('.')[1],t]);
   const nz=pick(ch.nz).sort((a,b)=>a[0]-b[0]), ne=pick(ch.ne).sort((a,b)=>a[0]-b[0]), xr=pick(ch.x).sort((a,b)=>a[0]<b[0]?-1:1);
@@ -881,6 +886,7 @@ async function bPanel(v,focus){
     `<div class="col en">${ne.map(([n,t])=>`<div class="bnote" data-n="${n}" data-lang="e"><b>${n}</b> ${bfmt(t).replace(/\n/g,'<br>')}</div>`).join('')||'<p class="muted">(no English note)</p>'}</div></div></div>`;
   if(xr.length) h+=`<div class="bpsec"><h4>串珠</h4>${xr.map(([l,t])=>`<div class="bxr" data-l="${l}"><b>${l}</b> ${bfmt(t)}</div>`).join('')}</div>`;
   h+=`<div class="bpsec"><h4>原文 <small>${b<=39?'希伯來文（由右至左）':'希臘文'}・點字看字典</small></h4><div class="il" id="il-${v}"><div class="loading">載入原文…</div></div></div>`;
+  h+=`<button type="button" class="bpclose" data-v="${v}">收起 ▲</button>`;
   P.innerHTML=h; P.hidden=false;
   balNotes(P); if(document.fonts) document.fonts.ready.then(()=>balNotes(P));
   if(focus){ const sel=focus.n?`.bnote[data-n="${focus.n}"][data-lang="${focus.lang}"]:not([data-v])`:focus.l?`.bxr[data-l="${focus.l}"]`:null; const el=sel&&P.querySelector(sel);
@@ -933,6 +939,7 @@ async function bLex(v,i){
 }
 document.addEventListener('click',e=>{
   if(!cur||!cur.bible) return;
+  const bc=e.target.closest('.bpclose'); if(bc){ const P=document.getElementById('vp-'+bc.dataset.v); if(P){ P.hidden=true; const r=document.getElementById('v-'+bc.dataset.v); if(r&&r.getBoundingClientRect().top<0) r.scrollIntoView({block:'center'}); } return; }
   const vn=e.target.closest('a.vn'); if(vn){ e.preventDefault(); bPanel(+vn.dataset.v); return; }
   const fn=e.target.closest('sup.fn'); if(fn){ e.preventDefault(); const row=fn.closest('.bv'); if(row) bPanel(+row.dataset.v,{n:fn.dataset.n,lang:fn.closest('.zh')?'z':'e'}); return; }
   const xr=e.target.closest('sup.xr'); if(xr){ e.preventDefault(); const row=xr.closest('.bv'); if(row) bPanel(+row.dataset.v,{l:xr.dataset.l}); return; }
