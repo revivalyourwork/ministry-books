@@ -291,10 +291,8 @@ sup.fn:hover,sup.xr:hover{text-decoration:underline}
 #lext small{letter-spacing:0}
 .lexm,.lexg,.lexd,.lexo{line-height:1.8;font-size:.92rem;margin:.5rem 0}
 .lexd{white-space:normal;color:var(--ink)}
-.lexz{margin:.6rem 0;padding:.5rem .8rem;background:var(--accent-soft);border-radius:10px}
-.lexh{margin:.7rem 0 .2rem;font-weight:700;font-size:.9rem;color:var(--accent)}.lexz .lexh{margin-top:.1rem}
-.lexh small{margin-left:.5em;font-weight:400;color:var(--muted)}
-.lexzt{white-space:pre-wrap;font-family:var(--zh);font-size:.98rem;line-height:1.85;color:var(--ink)}
+.lexlead{color:var(--accent)}
+.lexzt{white-space:pre-wrap;font-family:var(--zh);font-size:.98rem;line-height:1.85;color:var(--ink);margin:.15rem 0 0 1.2em}
 .lexr{line-height:2;font-size:.85rem}
 .lref{color:var(--accent);white-space:nowrap}
 /* 畫線 */
@@ -344,7 +342,7 @@ mark.hl{color:inherit;border-radius:2px;padding:0 1px;cursor:pointer}
 <dialog id="lexd">
   <div class="dlghead"><h2 id="lext"></h2><button class="btn" data-close>關閉</button></div>
   <div id="lexb"></div>
-  <p class="src">原文、詞形與英文字典：STEP Bible（www.STEPBible.org，CC BY 4.0）；中文字義與中文解釋：信望愛站原文字典（bible.fhl.net，GNU FDL 授權）。信望愛字典沒有的少數字，中文字義為 AI 撰寫，會另外標明。</p>
+  <p class="src">原文、詞形與英文字典：STEP Bible（www.STEPBible.org，CC BY 4.0）；中文字義：信望愛站原文字典（bible.fhl.net，GNU FDL 授權），人名、地名用恢復本經文的譯名。信望愛字典沒有的少數字，中文字義為 AI 撰寫，會另外標明。</p>
 </dialog>
 <dialog id="vpop">
   <div class="dlghead"><h2 id="vtitle"></h2><button class="btn" id="vclose">關閉</button></div>
@@ -820,7 +818,7 @@ async function showBibleHome(){
   const lm=/^(\d+)\/(\d+)$/.exec(last||''); if(lm) h+=`<a class="cont" href="#bible/${lm[1]}/${lm[2]}"><span>繼續讀</span><b>${esc(bName(+lm[1])[1])} 第 ${lm[2]} 章</b></a>`;
   h+=`<section class="aut"><h2>舊約<small>39 卷</small></h2><div class="cards">${I.books.slice(0,39).map(card).join('')}</div></section>`;
   h+=`<section class="aut"><h2>新約<small>27 卷</small></h2><div class="cards">${I.books.slice(39).map(card).join('')}</div></section>`;
-  h+=`<p class="bsrc">資料來源：中文經文、註解、串珠、綱目取自聖經恢復本（臺灣福音書房，recoveryversion.com.tw）；英文經文與註解取自 Holy Bible Recovery Version（bibleread.online）；原文、詞形與英文字典取自 STEP Bible（www.STEPBible.org，CC BY 4.0）；原文字的中文字義與中文解釋取自信望愛站原文字典（bible.fhl.net，GNU FDL 授權），信望愛沒有的少數字由 AI 撰寫並標明。</p>`;
+  h+=`<p class="bsrc">資料來源：中文經文、註解、串珠、綱目取自聖經恢復本（臺灣福音書房，recoveryversion.com.tw）；英文經文與註解取自 Holy Bible Recovery Version（bibleread.online）；原文、詞形與英文字典取自 STEP Bible（www.STEPBible.org，CC BY 4.0）；原文字的中文字義取自信望愛站原文字典（bible.fhl.net，GNU FDL 授權），人名、地名用恢復本經文的譯名，信望愛沒有的少數字由 AI 撰寫並標明。</p>`;
   $('#main').innerHTML=h; bsBind();
 }
 async function showBibleBook(b){
@@ -892,7 +890,7 @@ async function bPanel(v,focus){
     const ws=G[`${c}.${v}`]||[], box=document.getElementById('il-'+v); if(!box) return;
     box.dir=b<=39?'rtl':'ltr';
     box.innerHTML=ws.length?ws.map((w,i)=>{ const L1=L[w[2]]||[];
-      return `<button type="button" class="w" data-v="${v}" data-i="${i}"><span class="wo" lang="${b<=39?'he':'el'}">${esc(w[0])}</span><span class="wt">${esc(w[1])}</span><span class="wg">${esc(w[4])}</span>${L1[4]?`<span class="wz">${esc(((t)=>t.length>12?t.split('，')[0]:t)(L1[4].split('；')[0]))}</span>`:''}<span class="ws">${esc(w[2])}</span></button>`; }).join(''):'<p class="muted">（這節沒有對應的原文資料）</p>';
+      return `<button type="button" class="w" data-v="${v}" data-i="${i}"><span class="wo" lang="${b<=39?'he':'el'}">${esc(w[0])}</span><span class="wt">${esc(w[1])}</span><span class="wg">${esc(w[4])}</span>${L1[4]?`<span class="wz">${esc(bCard(L1[4]))}</span>`:''}<span class="ws">${esc(w[2])}</span></button>`; }).join(''):'<p class="muted">（這節沒有對應的原文資料）</p>';
   }catch(e){ const box=document.getElementById('il-'+v); if(box) box.innerHTML='<p class="muted">讀不到原文資料，請重新整理頁面。</p>'; }
 }
 // 中英註解左右並排時，中文常比英文短很多：在上限內加大那一則中文的行距、字距，讓左右長度差不多
@@ -912,19 +910,25 @@ function balNotes(root){
     const t=x.m<x.e?x.t+(1-x.t)*(x.e-x.m)/(x.b-x.m):x.t*(x.e-x.a)/(x.m-x.a); balSet(x.z,Math.max(0,Math.min(1,t))); });
 }
 { let tm; addEventListener('resize',()=>{ clearTimeout(tm); tm=setTimeout(()=>balNotes(),150); }); }
+// 原文卡片上的中文：中文字義的第一項；太長時先拿掉名字後面的字義（括號），再不行就取第一個逗號前
+function bCard(z){ let t=z.split('；')[0]; if(t.length>12) t=t.replace(/（[^）]*）$/,''); if(t.length>12) t=t.split('，')[0]; return t; }
 function morphZh(code,M,heb){ if(!heb) return M[code]||code; const ps=code.split('/'), lang=/^[HA]/.test(ps[0])?ps[0][0]:'H'; return ps.map((p,i)=>M[i?lang+p:p]||p).join('＋'); }
 async function bLex(v,i){
   const b=cur.bible, c=cur.c, [G,L,M]=await Promise.all([bget('g'+b),bget('lex'),bget('morph')]);
   const w=(G[`${c}.${v}`]||[])[i]; if(!w) return; const s=w[2], L1=L[s]||['','','','','',0], heb=b<=39;
   const d=$('#lexd'); $('#lext').innerHTML=`<span lang="${heb?'he':'el'}" class="lexw">${esc(L1[0]||w[0])}</span> <small>${esc(L1[1]||w[1])}・${esc(s)}</small>`;
   $('#lexb').innerHTML=`<p class="lexm">這裏的字形：<b lang="${heb?'he':'el'}">${esc(w[0])}</b>（${esc(w[1])}）<br>詞形：${esc(morphZh(w[3],M,heb))}<br>這裏譯作：${esc(w[4])}</p>`+
-    `<p class="lexg">${L1[4]?`<b>中文字義</b>　${esc(L1[4])}${L1[6]?' <small class="muted">（信望愛字典沒有這個字，這是 AI 寫的）</small>':''}<br>`:''}<b>英文字義</b>　${esc(L1[3])}</p><div class="lexdef"><div class="loading">載入解釋…</div></div>`;
+    `<div class="lexzh">${L1[4]?`<p class="lexg"><b>中文字義</b>　${esc(L1[4])}${L1[6]?' <small class="muted">（這個字的中文字義由 AI 撰寫）</small>':''}</p>`:''}</div><p class="lexg"><b>英文字義</b>　${esc(L1[3])}</p><div class="lexdef"><div class="loading">載入解釋…</div></div>`;
   d.showModal();
   try{ const D=await bget('d'+s[0]+s.slice(1,3)), e=D[s]||['',[]];
     const refs=e[1].map(r=>{const [bb,cv]=r.split(/\.(.+)/); const [cc,vv]=cv.split('.'); return `<a href="#bible/${bb}/${cc}/${vv}" class="lref" data-close>${esc(BIB.idx.books[bb-1][3])}${cc}:${vv}</a>`;});
     const nv=e[2]||e[1].length;
-    $('#lexb .lexdef').innerHTML=(e[3]?`<div class="lexz"><p class="lexh">中文解釋<small>信望愛原文字典</small></p><div class="lexzt">${esc(e[3].replace(/\n\s*\n+/g,'\n'))}</div></div>`:'')+
-      (e[0]?`${e[3]?'<p class="lexh">英文解釋<small>STEP Bible</small></p>':''}<p class="lexd">${esc(e[0]).replace(/\n/g,'<br>')}</p>`:'')+`<p class="lexo"><b>出現 ${L1[5]} 次，在 ${nv} 節裏</b>${nv>e[1].length?`（列出前 ${e[1].length} 節）`:''}</p><p class="lexr">${refs.join('　')}</p>`;
+    if(e[3]){ // 中文字義直接放字典全文；這個字在這裏的意思（卡片上那個）不在字典開頭時，才另外用粗體標在前面
+      const cjk=x=>x.replace(/[^一-鿿]/g,''), lead=cjk(L1[4].split('；')[0].replace(/（.*$/,'')),
+        m2=[...e[3].matchAll(/^[ \t]*\d+[a-z]?\)/gm)][1], head=cjk(m2?e[3].slice(0,m2.index):e[3]);
+      $('#lexb .lexzh').innerHTML=`<div class="lexg"><b>中文字義</b>${lead&&!head.includes(lead)?`　<b class="lexlead">${esc(L1[4].split('；')[0])}</b>`:''}<div class="lexzt">${esc(e[3].replace(/\n\s*\n+/g,'\n'))}</div></div>`;
+    }
+    $('#lexb .lexdef').innerHTML=(e[0]?`<p class="lexd">${esc(e[0]).replace(/\n/g,'<br>')}</p>`:'')+`<p class="lexo"><b>出現 ${L1[5]} 次，在 ${nv} 節裏</b>${nv>e[1].length?`（列出前 ${e[1].length} 節）`:''}</p><p class="lexr">${refs.join('　')}</p>`;
   }catch(err){ $('#lexb .lexdef').innerHTML='<p class="muted">讀不到解釋。</p>'; }
 }
 document.addEventListener('click',e=>{
