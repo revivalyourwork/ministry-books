@@ -273,7 +273,8 @@ sup.fn:hover,sup.xr:hover{text-decoration:underline}
 .sec.bible .bnrow{border-top:1px dashed var(--line);padding:.1rem 0}
 .sec.bible .bnrow:first-of-type{border-top:0}
 .bnone{margin:.3rem 0;padding:.35rem .5rem;font-style:italic}
-.col.zh .bnote{font-family:var(--zh)}
+/* 中文註解：字級比英文大一點；行距、字距由 balNotes() 依那一則英文的長度調（--blh、--bls） */
+.col.zh .bnote{font-family:var(--zh);font-size:1rem;line-height:var(--blh,1.9);letter-spacing:var(--bls,.05em);text-align:justify}
 .col.en .bnote{font-family:var(--enf);color:var(--en)}
 .muted{color:var(--muted);font-size:.85rem}
 .il{display:flex;flex-wrap:wrap;gap:.35rem}
@@ -357,6 +358,7 @@ function setMode(m){
   document.body.className='m-'+m;
   document.querySelectorAll('.bar .seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
   save('br-mode',m);
+  balNotes();
 }
 document.querySelectorAll('.bar .seg button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 const THEMES={auto:'自動',light:'☀ 日間',dark:'☾ 夜間'};
@@ -878,6 +880,7 @@ async function bPanel(v,focus){
   if(xr.length) h+=`<div class="bpsec"><h4>串珠</h4>${xr.map(([l,t])=>`<div class="bxr" data-l="${l}"><b>${l}</b> ${bfmt(t)}</div>`).join('')}</div>`;
   h+=`<div class="bpsec"><h4>原文 <small>${b<=39?'希伯來文（由右至左）':'希臘文'}・點字看字典</small></h4><div class="il" id="il-${v}"><div class="loading">載入原文…</div></div></div>`;
   P.innerHTML=h; P.hidden=false;
+  balNotes(P); if(document.fonts) document.fonts.ready.then(()=>balNotes(P));
   if(focus){ const sel=focus.n?`.bnote[data-n="${focus.n}"][data-lang="${focus.lang}"]:not([data-v])`:focus.l?`.bxr[data-l="${focus.l}"]`:null; const el=sel&&P.querySelector(sel);
     if(el){ const row=el.closest('.bnrow'); (row?row.querySelectorAll('.bnote'):[el]).forEach(x=>x.classList.add('on')); setTimeout(()=>(row||el).scrollIntoView({block:'nearest'}),30); } }
   try{
@@ -888,6 +891,23 @@ async function bPanel(v,focus){
       return `<button type="button" class="w" data-v="${v}" data-i="${i}"><span class="wo" lang="${b<=39?'he':'el'}">${esc(w[0])}</span><span class="wt">${esc(w[1])}</span><span class="wg">${esc(w[4])}</span>${L1[4]?`<span class="wz">${esc(L1[4])}</span>`:''}<span class="ws">${esc(w[2])}</span></button>`; }).join(''):'<p class="muted">（這節沒有對應的原文資料）</p>';
   }catch(e){ const box=document.getElementById('il-'+v); if(box) box.innerHTML='<p class="muted">讀不到原文資料，請重新整理頁面。</p>'; }
 }
+// 中英註解左右並排時，中文常比英文短很多：在上限內加大那一則中文的行距、字距，讓左右長度差不多
+const BAL={lh:[1.9,2.6],ls:[.05,.16]};
+function balSet(z,t){ z.style.setProperty('--blh',(BAL.lh[0]+(BAL.lh[1]-BAL.lh[0])*t).toFixed(3)); z.style.setProperty('--bls',(BAL.ls[0]+(BAL.ls[1]-BAL.ls[0])*t).toFixed(3)+'em'); }
+function balNotes(root){
+  const ps=[...(root||document).querySelectorAll('.bnrow')].map(r=>[r.querySelector('.col.zh .bnote'),r.querySelector('.col.en .bnote')]).filter(([z,e])=>z&&e&&z.offsetParent&&e.offsetParent);
+  if(!ps.length) return;
+  ps.forEach(([z])=>{ z.style.removeProperty('--blh'); z.style.removeProperty('--bls'); });
+  // 只調左右並排的（手機、依序模式是上下排，不用調）；先量原本的高度，再量調到上限的高度，中間用內插，最後再修一次
+  const L=ps.filter(([z,e])=>Math.abs(z.getBoundingClientRect().top-e.getBoundingClientRect().top)<2)
+    .map(([z,e])=>({z,a:z.offsetHeight,e:e.offsetHeight})).filter(x=>x.a<x.e-4);
+  L.forEach(x=>balSet(x.z,1)); L.forEach(x=>{ x.b=x.z.offsetHeight; });
+  L.forEach(x=>{ x.t=x.b<=x.e?1:(x.e-x.a)/(x.b-x.a); if(x.t<1) balSet(x.z,x.t); });
+  L.forEach(x=>{ if(x.t<1) x.m=x.z.offsetHeight; });
+  L.forEach(x=>{ if(x.t>=1||Math.abs(x.m-x.e)<6) return;
+    const t=x.m<x.e?x.t+(1-x.t)*(x.e-x.m)/(x.b-x.m):x.t*(x.e-x.a)/(x.m-x.a); balSet(x.z,Math.max(0,Math.min(1,t))); });
+}
+{ let tm; addEventListener('resize',()=>{ clearTimeout(tm); tm=setTimeout(()=>balNotes(),150); }); }
 function morphZh(code,M,heb){ if(!heb) return M[code]||code; const ps=code.split('/'), lang=/^[HA]/.test(ps[0])?ps[0][0]:'H'; return ps.map((p,i)=>M[i?lang+p:p]||p).join('＋'); }
 async function bLex(v,i){
   const b=cur.bible, c=cur.c, [G,L,M]=await Promise.all([bget('g'+b),bget('lex'),bget('morph')]);
