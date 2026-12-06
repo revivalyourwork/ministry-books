@@ -270,6 +270,9 @@ sup.fn:hover,sup.xr:hover{text-decoration:underline}
 .bnote,.bxr{margin:.3rem 0;padding:.35rem .5rem;border-radius:8px;line-height:1.75;font-size:.92rem}
 .bnote b,.bxr b{color:var(--accent);margin-right:.3em}
 .bnote.on,.bxr.on{background:var(--accent-soft)}
+.sec.bible .bnrow{border-top:1px dashed var(--line);padding:.1rem 0}
+.sec.bible .bnrow:first-of-type{border-top:0}
+.bnone{margin:.3rem 0;padding:.35rem .5rem;font-style:italic}
 .col.zh .bnote{font-family:var(--zh)}
 .col.en .bnote{font-family:var(--enf);color:var(--en)}
 .muted{color:var(--muted);font-size:.85rem}
@@ -864,13 +867,19 @@ async function bPanel(v,focus){
   const pick=(o)=>Object.entries(o||{}).filter(([k])=>k.split('.')[0]==String(v)).map(([k,t])=>[k.split('.')[1],t]);
   const nz=pick(ch.nz).sort((a,b)=>a[0]-b[0]), ne=pick(ch.ne).sort((a,b)=>a[0]-b[0]), xr=pick(ch.x).sort((a,b)=>a[0]<b[0]?-1:1);
   let h='';
-  if(nz.length||ne.length) h+=`<div class="bpsec"><h4>註解</h4><div class="row"><div class="col zh">${nz.map(([n,t])=>`<div class="bnote" data-n="${n}" data-lang="z"><b>${n}</b> ${bfmt(t)}</div>`).join('')||'<p class="muted">（這節沒有中文註解）</p>'}</div>`+
+  const np=(ch.np||{})[String(v)];
+  if(np&&np.length){   // 中英一則對一則（bible_notepair.py 依內容配好；編號可能不同）
+    const zn=(n,vv)=>{ const t=(ch.nz||{})[`${vv||v}.${n}`]; return `<div class="bnote" data-n="${n}" data-lang="z"${vv?` data-v="${vv}"`:''}><b>${vv?`${vv}節 `:''}${n}</b> ${bfmt(t)}</div>`; };
+    const en=(n,vv)=>{ const t=(ch.ne||{})[`${vv||v}.${n}`]; return `<div class="bnote" data-n="${n}" data-lang="e"${vv?` data-v="${vv}"`:''}><b>${vv?`v.${vv} `:''}${n}</b> ${bfmt(t).replace(/\n/g,'<br>')}</div>`; };
+    h+=`<div class="bpsec"><h4>註解 <small>中英對照・左右是同一則註解（中英編號依各自的字序，可能不同）</small></h4>`+
+      np.map(([a,b2,zv,ev])=>`<div class="row bnrow"><div class="col zh">${a!=null?zn(a,zv):'<p class="muted bnone">（中文沒有這則）</p>'}</div><div class="col en">${b2!=null?en(b2,ev):'<p class="muted bnone">(no English note here)</p>'}</div></div>`).join('')+`</div>`;
+  } else if(nz.length||ne.length) h+=`<div class="bpsec"><h4>註解</h4><div class="row"><div class="col zh">${nz.map(([n,t])=>`<div class="bnote" data-n="${n}" data-lang="z"><b>${n}</b> ${bfmt(t)}</div>`).join('')||'<p class="muted">（這節沒有中文註解）</p>'}</div>`+
     `<div class="col en">${ne.map(([n,t])=>`<div class="bnote" data-n="${n}" data-lang="e"><b>${n}</b> ${bfmt(t).replace(/\n/g,'<br>')}</div>`).join('')||'<p class="muted">(no English note)</p>'}</div></div></div>`;
   if(xr.length) h+=`<div class="bpsec"><h4>串珠</h4>${xr.map(([l,t])=>`<div class="bxr" data-l="${l}"><b>${l}</b> ${bfmt(t)}</div>`).join('')}</div>`;
   h+=`<div class="bpsec"><h4>原文 <small>${b<=39?'希伯來文（由右至左）':'希臘文'}・點字看字典</small></h4><div class="il" id="il-${v}"><div class="loading">載入原文…</div></div></div>`;
   P.innerHTML=h; P.hidden=false;
-  if(focus){ const sel=focus.n?`.bnote[data-n="${focus.n}"][data-lang="${focus.lang}"]`:focus.l?`.bxr[data-l="${focus.l}"]`:null; const el=sel&&P.querySelector(sel);
-    if(el){ el.classList.add('on'); setTimeout(()=>el.scrollIntoView({block:'nearest'}),30); } }
+  if(focus){ const sel=focus.n?`.bnote[data-n="${focus.n}"][data-lang="${focus.lang}"]:not([data-v])`:focus.l?`.bxr[data-l="${focus.l}"]`:null; const el=sel&&P.querySelector(sel);
+    if(el){ const row=el.closest('.bnrow'); (row?row.querySelectorAll('.bnote'):[el]).forEach(x=>x.classList.add('on')); setTimeout(()=>(row||el).scrollIntoView({block:'nearest'}),30); } }
   try{
     const [G,L,M]=await Promise.all([bget('g'+b),bget('lex'),bget('morph')]);
     const ws=G[`${c}.${v}`]||[], box=document.getElementById('il-'+v); if(!box) return;
