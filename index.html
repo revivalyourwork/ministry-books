@@ -237,9 +237,28 @@ mark.sh{background:#fde68a;color:inherit;border-radius:2px;padding:0 1px}
 .chip.rd{background:var(--accent-soft);color:var(--accent);font-weight:700}
 .bsrc{color:var(--muted);font-size:.8rem;line-height:1.7;margin-top:2rem}
 .sec.bible .row{margin:0}
-.bol .zh p,.bol .en p{margin:.15rem 0;color:var(--accent);font-size:.9rem}
-.bol{margin-top:1rem}
-.bol .ol1{font-weight:700}.bol .ol2{padding-left:1em}.bol .ol3{padding-left:2em}.bol .ol4{padding-left:3em}.bol .ol5{padding-left:4em}
+/* 綱目：左邊色條＋淡底色、黑體加粗，和經文（明體）分得開 */
+.sec.bible .row.bol{margin:1.5rem 0 .55rem;padding:.55rem .85rem;border-left:5px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0}
+.sec.bible .bol .col p{margin:.14rem 0;text-indent:0;color:var(--accent);font-family:system-ui,-apple-system,'Segoe UI','Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;font-weight:700;font-size:1.02rem;line-height:1.6;letter-spacing:.02em;font-style:normal}
+.sec.bible .bol .col.en p{font-size:.95rem}
+.sec.bible .bol .col p.ol1{font-weight:800;font-size:1.12rem}
+.sec.bible .bol .col.zh p{font-size:1.06rem}.sec.bible .bol .col.zh p.ol1{font-size:1.2rem}
+.bol .ol2{padding-left:1em}.bol .ol3{padding-left:2em}.bol .ol4{padding-left:3em}.bol .ol5{padding-left:4em}
+.bol .onum{display:inline-block;min-width:1.4em;margin-right:.35em}
+.bol .orng{margin-left:.6em;font-weight:400;font-size:.82em;color:var(--muted);white-space:nowrap}
+/* 聖經搜尋 */
+.bsbox{margin-top:.6rem}
+.bschips{display:flex;flex-wrap:wrap;gap:.35rem;margin:.7rem 0 0}
+.bschips button{font:inherit;font-size:.82rem;padding:.25rem .55rem;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);cursor:pointer}
+.bschips button:hover{border-color:var(--accent)}
+.bschips button small{color:var(--muted);margin-left:.25em;font-variant-numeric:tabular-nums}
+.btag{display:inline-block;font-size:.72rem;font-weight:700;padding:.05rem .45rem;margin-right:.4rem;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.btag.n{background:#fdf0d5;color:#9a6200}
+:root[data-theme=dark] .btag.n{background:#4a3710;color:#f3c77a}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btag.n{background:#4a3710;color:#f3c77a}}
+.bnn{color:var(--accent);margin-right:.25em;font-size:.85em}
+.bsref{font-weight:700;color:var(--ink)}
+.slink{font-size:.85rem;color:var(--accent)}
 a.vn{display:inline-block;min-width:1.6em;margin-right:.35em;color:var(--accent);font-weight:700;font-size:.85em;text-decoration:none;font-variant-numeric:tabular-nums}
 a.vn:hover{text-decoration:underline}
 sup.fn{color:var(--accent);font-size:.68em;cursor:pointer;padding:0 .08em;font-weight:700}
@@ -787,22 +806,23 @@ async function showBibleHome(){
   const card=x=>{ const [b,zt,et,za,n]=x, r=[...rd].filter(k=>k.startsWith(b+'.')).length;
     return `<a class="card" href="#bible/${b}"><b>${esc(zt)}</b><i>${esc(et)}</i><small>${n} 章${r?`・已讀 ${r} 章`:''}</small>${r?`<div class="bar-p"><span style="width:${Math.round(r/n*100)}%"></span></div>`:''}</a>`; };
   let h=`<div class="crumb"><a href="#">← 書庫</a></div><section class="libhead"><h1>聖經恢復本</h1><div class="ent">Holy Bible Recovery Version</div>
-    <p>中英對照，含註解、串珠、綱目與書卷簡介。點節號或註解標號展開那一節的註解；每節可看原文逐字（舊約希伯來文、新約希臘文）與字典。</p></section>`;
+    <p>中英對照，含註解、串珠、綱目與書卷簡介。點節號或註解標號展開那一節的註解；每節可看原文逐字（舊約希伯來文、新約希臘文）與字典。</p>
+    ${bsForm('','all')}</section>`;
   const lm=/^(\d+)\/(\d+)$/.exec(last||''); if(lm) h+=`<a class="cont" href="#bible/${lm[1]}/${lm[2]}"><span>繼續讀</span><b>${esc(bName(+lm[1])[1])} 第 ${lm[2]} 章</b></a>`;
   h+=`<section class="aut"><h2>舊約<small>39 卷</small></h2><div class="cards">${I.books.slice(0,39).map(card).join('')}</div></section>`;
   h+=`<section class="aut"><h2>新約<small>27 卷</small></h2><div class="cards">${I.books.slice(39).map(card).join('')}</div></section>`;
   h+=`<p class="bsrc">資料來源：中文經文、註解、串珠、綱目取自聖經恢復本（臺灣福音書房，recoveryversion.com.tw）；英文經文與註解取自 Holy Bible Recovery Version（bibleread.online）；原文、詞形與字典取自 STEP Bible（www.STEPBible.org，CC BY 4.0）。原文字的中文字義為 AI 撰寫。</p>`;
-  $('#main').innerHTML=h;
+  $('#main').innerHTML=h; bsBind();
 }
 async function showBibleBook(b){
   const I=await bidx(); const x=I.books[b-1]; if(!x) return showBibleHome();
   cur={bible:b}; document.title=`${x[1]} · 聖經恢復本`; $('#subtitle').textContent='聖經恢復本';
   $('#main').innerHTML='<div class="loading">載入中…</div>';
   const T=await bget('t'+b), rd=bRead();
-  let h=`<div class="crumb"><a href="#">書庫</a> › <a href="#bible">聖經恢復本</a></div><section class="libhead"><h1>${esc(x[1])}</h1><div class="ent">${esc(x[2])}</div><p>${x[4]} 章</p></section>`;
+  let h=`<div class="crumb"><a href="#">書庫</a> › <a href="#bible">聖經恢復本</a></div><section class="libhead"><h1>${esc(x[1])}</h1><div class="ent">${esc(x[2])}</div><p>${x[4]} 章</p>${bsForm('',String(b),`在${x[1]}裏搜尋經文和註解`)}</section>`;
   if(T.intro&&T.intro.length) h+=`<section class="bintro">${T.intro.map(s=>`<p>${bfmt(s)}</p>`).join('')}</section>`;
   h+=`<div class="chips">${T.ch.map(c=>`<a class="chip${rd.has(b+'.'+c.c)?' rd':''}" href="#bible/${b}/${c.c}">${c.c}</a>`).join('')}</div>`;
-  $('#main').innerHTML=h;
+  $('#main').innerHTML=h; bsBind();
 }
 async function showBibleChapter(b,c,hv){
   const I=await bidx(); const x=I.books[b-1]; if(!x) return showBibleHome();
@@ -814,8 +834,12 @@ async function showBibleChapter(b,c,hv){
   for(const [v,l,t] of ch.o||[]) (zo[v]=zo[v]||[]).push([l,t]);
   for(const [v,t] of ch.oe||[]) (eo[v]=eo[v]||[]).push(t);
   let body='';
+  const oz=t=>{ const p=t.split('　'); if(p.length<2) return esc(t);   // 「四　在靈裏內住基督的釋放　八1～13」→ 編號、標題、經節範圍
+    const rng=p.length>2&&/^[一二三四五六七八九十百○〇\d～~，、\-－　 ]+$/.test(p[p.length-1])?p.pop():'';
+    return `<span class="onum">${esc(p[0])}</span>${esc(p.slice(1).join('　'))}${rng?`<span class="orng">${esc(rng)}</span>`:''}`; };
   for(const [v,z,e] of ch.v){
-    if(zo[v]||eo[v]) body+=`<div class="row bol"><div class="col zh">${(zo[v]||[]).map(([l,t])=>`<p class="ol${l}">${esc(t)}</p>`).join('')}</div><div class="col en">${(eo[v]||[]).map(t=>`<p>${esc(t)}</p>`).join('')}</div></div>`;
+    if(zo[v]||eo[v]){ const zl=zo[v]||[], el=eo[v]||[];
+      body+=`<div class="row bol"><div class="col zh">${zl.map(([l,t])=>`<p class="ol${l}">${oz(t)}</p>`).join('')}</div><div class="col en">${el.map((t,i)=>`<p class="${zl.length===el.length?'ol'+zl[i][0]:''}">${esc(t)}</p>`).join('')}</div></div>`; }
     const vn=`<a href="#" class="vn" data-v="${v}" title="註解、串珠與原文">${v||'標題'}</a>`;
     body+=`<div class="row bv" id="v-${v}" data-v="${v}"><div class="col zh"><p data-hk="${c}.${v}.z.0">${vn}${bfmt(z)}</p></div><div class="col en"><p data-hk="${c}.${v}.e.0">${vn}${bfmt(e)}</p></div></div><div class="bpanel" id="vp-${v}" hidden></div>`;
   }
@@ -830,7 +854,7 @@ async function showBibleChapter(b,c,hv){
   $('#prev').onclick=()=>location.hash='bible/'+prev; $('#next').onclick=()=>location.hash='bible/'+next; $('#up').onclick=()=>location.hash='bible/'+b;
   $('#doneBox').onchange=e=>{const s=bRead(); e.target.checked?s.add(b+'.'+c):s.delete(b+'.'+c); save('lib-bread',[...s]);};
   save('lib-blast',`${b}/${c}`); paintHL();
-  if(hv!=null){ const el=document.getElementById('v-'+hv); if(el){ el.classList.add('jump'); setTimeout(()=>el.scrollIntoView({block:'center'}),30); setTimeout(()=>el.classList.remove('jump'),2500); } }
+  if(hv!=null){ const el=document.getElementById('v-'+hv); if(el){ el.classList.add('jump'); setTimeout(()=>el.scrollIntoView({block:'center'}),30); setTimeout(()=>el.classList.remove('jump'),2500); } bsApply(hv); }
 }
 async function bPanel(v,focus){
   const b=cur&&cur.bible, c=cur&&cur.c; if(!b) return;
@@ -877,6 +901,144 @@ document.addEventListener('click',e=>{
   const w=e.target.closest('button.w'); if(w){ e.preventDefault(); bLex(+w.dataset.v,+w.dataset.i); return; }
 });
 document.addEventListener('click',e=>{ if(e.target.closest('[data-close]')) $('#lexd').close(); });
+
+// ---------- 聖經搜尋（經文＋註解） ----------
+// 索引（bible_search.py）：第 i 節的經文 = i、註解 = nv+i；中文每兩個字、英文單字 → 出現在哪幾筆。
+// 先用索引找候選的節，再載入那一卷逐節核對（中文詞要整段出現在同一節經文或同一則註解裏）。
+let BSMETA=null, BSCTX=0, BSTOKEN=0, BSG=[]; const BSH={};
+const bsPlain=s=>(s||'').replace(/[^]*|[^]*|[^]*|/g,'').replace(/ˍ/g,' ');
+async function bsmeta(){
+  if(!BSMETA){ const base=window.PACK?'bible_search':'bible/search', M=await fetch(base+'/meta.json',{cache:'no-cache'}).then(r=>r.json());
+    let s=0; M.st=M.ch.map(x=>{const o=s; s+=x[2]; return o;}); M.base=base; BSMETA=M; }
+  return BSMETA;
+}
+function bshard(i){
+  if(!BSH[i]){ const M=BSMETA; BSH[i]=M.pack?fetchPack(`${M.base}/s${String(i).padStart(2,'0')}.txt?v=${M.v}`):fetch(`${M.base}/s${String(i).padStart(3,'0')}.json?v=${M.v}`).then(r=>{if(!r.ok)throw r.status;return r.json();}); }
+  return BSH[i];
+}
+function bsParams(h){ const p=new URLSearchParams(h), s=p.get('s')||'all';
+  return {q:p.get('q')||'', t:['v','n'].includes(p.get('t'))?p.get('t'):'all', s:(s==='ot'||s==='nt'||(/^\d+$/.test(s)&&+s>=1&&+s<=66))?s:'all'}; }
+function bsHash(o){ const p=new URLSearchParams(); p.set('q',o.q); if(o.t&&o.t!=='all') p.set('t',o.t); if(o.s&&o.s!=='all') p.set('s',o.s); return '#bible/'+p.toString(); }
+function bsForm(q,s,ph){ return `<form class="tools bsbox" data-bs="${s}" role="search"><input type="search" value="${esc(q)}" placeholder="${esc(ph||'搜尋聖經的經文和註解：輸入詞或一段話')}" aria-label="搜尋聖經的經文和註解"><button class="btn" type="submit">搜尋</button></form>`; }
+function bsBind(){ document.querySelectorAll('form.bsbox').forEach(f=>f.onsubmit=e=>{ e.preventDefault(); const q=f.querySelector('input').value.trim(); if(!q) return; location.hash=bsHash({q,t:'all',s:f.dataset.bs||'all'}); }); }
+function hlText(text,terms,zh){
+  const ts=terms.filter(t=>t.zh===zh); if(!ts.length||!text) return esc(text||'');
+  const re=new RegExp(ts.map(t=>zh?t.t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'):enRe(t.t).source).join('|'),zh?'g':'gi');
+  let h='',p=0,m; while((m=re.exec(text))){ if(!m[0]){re.lastIndex++;continue;} h+=esc(text.slice(p,m.index))+'<mark class="sh">'+esc(m[0])+'</mark>'; p=m.index+m[0].length; }
+  return h+esc(text.slice(p));
+}
+async function showBibleSearch(h){
+  const o=bsParams(h), I=await bidx();
+  if(/^\d+$/.test(o.s)) BSCTX=+o.s;
+  cur={bsearch:1}; document.title=(o.q?`搜尋「${o.q}」 · `:'搜尋 · ')+'聖經恢復本'; $('#subtitle').textContent='聖經恢復本';
+  const seg=(k,list)=>`<div class="seg" role="group">${list.map(([v,t])=>`<button type="button" data-${k}="${v}" aria-pressed="${o[k]===v}">${t}</button>`).join('')}</div>`;
+  const scopes=[['all','全部'],['ot','舊約'],['nt','新約']].concat(BSCTX?[[String(BSCTX),bName(BSCTX)[1]]]:[]);
+  $('#main').innerHTML=`<div class="crumb"><a href="#">書庫</a> › <a href="#bible">聖經恢復本</a>${BSCTX?` › <a href="#bible/${BSCTX}">${esc(bName(BSCTX)[1])}</a>`:''}</div>
+    <section class="libhead"><h1>搜尋聖經恢復本</h1>
+    <form id="bsform" class="tools" role="search"><input id="bsq" type="search" value="${esc(o.q)}" placeholder="輸入詞或一段話；多個詞用空格分開" aria-label="搜尋聖經的經文和註解"><button class="btn" type="submit">搜尋</button></form>
+    <div class="tools"><span class="slab">搜尋</span>${seg('t',[['all','經文和註解'],['v','只搜經文'],['n','只搜註解']])}<span class="slab">範圍</span>${seg('s',scopes)}</div>
+    <p>中文、英文都可以搜。多個詞用空格分開，要同時出現在同一節經文、或同一則註解裏才算；一段話含空格時用引號框起來，例如 "law of the Spirit"。中文至少兩個字。${o.q?`　<a class="slink" href="${sHash({q:o.q,m:'row',s:'all'})}">在書報裏搜尋「${esc(o.q)}」→</a>`:''}</p></section><div id="bsres"></div>`;
+  const go=p=>{ location.hash=bsHash({...o,...p,q:$('#bsq').value.trim()}); };
+  $('#bsform').onsubmit=e=>{e.preventDefault(); go({});};
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>go({t:b.dataset.t}));
+  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>go({s:b.dataset.s}));
+  if(!o.q){ setTimeout(()=>$('#bsq').focus(),50); return; }
+  runBibleSearch(o);
+}
+async function runBibleSearch(o){
+  const token=++BSTOKEN, box=$('#bsres'), terms=parseQuery(o.q), keys=[...new Set(terms.flatMap(termKeys))];
+  if(!terms.length||!keys.length){ box.innerHTML='<p class="empty">請輸入至少一個兩個字以上的中文詞，或一個英文實詞（the、of 這類太常見的字不算）。</p>'; return; }
+  box.innerHTML='<div class="loading">搜尋中…</div>';
+  let M, lists=[];
+  try{ M=await bsmeta();
+    for(const k of keys){ const sh=await bshard(fnv(k)%M.n); if(token!==BSTOKEN) return; const s=sh[k];
+      if(!s){ lists=null; break; } lists.push(decodePost(s,2*M.nv)); }
+  }catch(e){ box.innerHTML='<p class="empty">讀不到搜尋索引，請重新整理頁面再試一次。</p>'; return; }
+  const docs=lists?lists.sort((a,b)=>a.length-b.length).reduce((a,b)=>intersect(a,b)):[];
+  const byB={}; let ci=0;
+  const inScope=b=>o.s==='all'||(o.s==='ot'&&b<=39)||(o.s==='nt'&&b>=40)||String(b)===o.s;
+  for(const d of docs){   // 索引的編號 → 哪一卷、哪一章、第幾筆
+    const kind=d>=M.nv?'n':'v', i=d%M.nv; if(o.t!=='all'&&o.t!==kind) continue;
+    let lo=0, hi=M.st.length-1; while(lo<hi){ const mid=(lo+hi+1)>>1; if(M.st[mid]<=i) lo=mid; else hi=mid-1; } ci=lo;
+    const b=M.ch[ci][0]; if(!inScope(b)) continue;
+    const g=byB[b]||(byB[b]={b,v:[],n:[],hits:null}); g[kind].push([M.ch[ci][1],i-M.st[ci]]);
+  }
+  const groups=Object.values(byB).sort((a,b)=>a.b-b.b); BSG=groups;
+  const nv=groups.reduce((s,g)=>s+g.v.length,0), nn=groups.reduce((s,g)=>s+g.n.length,0);
+  if(!groups.length){ box.innerHTML=`<p class="empty">找不到含有${terms.map(t=>`「${esc(t.t)}」`).join('')}的${o.t==='v'?'經文':o.t==='n'?'註解':'經文或註解'}。${o.s!=='all'||o.t!=='all'?'可以把範圍改成「全部」、「經文和註解」再試試。':''}</p>`; return; }
+  const cnt=g=>[g.v.length?`經文約 ${g.v.length} 節`:'',g.n.length?`註解約 ${g.n.length} 節`:''].filter(Boolean).join('・');
+  box.innerHTML=`<p class="ssum" id="bssum">可能在 ${groups.length} 卷裏：經文約 ${nv.toLocaleString()} 節、註解約 ${nn.toLocaleString()} 節。正在逐卷核對…</p>`+
+    (groups.length>1?`<div class="bschips">${groups.map(g=>`<button type="button" data-bgo="${g.b}">${esc(bName(g.b)[1])}<small>${g.v.length+g.n.length}</small></button>`).join('')}</div>`:'')+
+    groups.map(g=>`<section class="sbook" id="bsg-${g.b}"><h3><a href="#bible/${g.b}">${esc(bName(g.b)[1])}</a><small id="bsc-${g.b}">${cnt(g)}</small></h3><div class="shits" id="bsh-${g.b}"></div><button type="button" class="btn sload" data-bl="${g.b}">看這卷的結果</button></section>`).join('')+
+    (groups.length>1?`<p><button type="button" class="btn" id="bsall">核對全部 ${groups.length} 卷</button></p>`:'');
+  box.querySelectorAll('[data-bl]').forEach(b=>b.onclick=()=>bsVerify(groups.find(g=>g.b===+b.dataset.bl),terms,token));
+  box.querySelectorAll('[data-bgo]').forEach(b=>b.onclick=async()=>{ const g=groups.find(x=>x.b===+b.dataset.bgo); const el=document.getElementById('bsg-'+g.b);
+    if(el) el.scrollIntoView({block:'start'}); if(!g.hits) await bsVerify(g,terms,token); if(el) el.scrollIntoView({block:'start'}); });
+  const all=$('#bsall'); if(all) all.onclick=async()=>{ all.disabled=true; all.textContent='核對中…'; for(const g of groups){ if(token!==BSTOKEN) return; if(!g.hits) await bsVerify(g,terms,token); } all.remove(); };
+  let shown=0;   // 依書卷順序自動核對，到 40 處為止；其餘的卷按「看這卷的結果」或「核對全部」
+  for(const g of groups){ if(token!==BSTOKEN) return; if(shown>=40) break; await bsVerify(g,terms,token); shown+=g.hits?g.hits.length:0; }
+  if(token===BSTOKEN) bsSummary(terms);
+}
+function bsSummary(terms){
+  const v=BSG.filter(g=>g.hits), hv=v.reduce((s,g)=>s+g.hits.filter(h=>h.k==='v').length,0), hn=v.reduce((s,g)=>s+g.hits.filter(h=>h.k==='n').length,0), left=BSG.length-v.length;
+  const el=$('#bssum'); if(el) el.innerHTML=`${terms.map(t=>`「${esc(t.t)}」`).join('＋')}：已核對 ${v.length} 卷，經文 ${hv.toLocaleString()} 節、註解 ${hn.toLocaleString()} 節。`+(left?`還有 ${left} 卷可能有，點那一卷的「看這卷的結果」或下面的「核對全部」。`:'');
+  if(!left){ const a=$('#bsall'); if(a) a.remove(); }
+}
+async function bsVerify(g,terms,token){
+  const btn=document.querySelector(`[data-bl="${g.b}"]`); if(btn){ btn.disabled=true; btn.textContent='載入中…'; }
+  let T; try{ T=await bget('t'+g.b); }catch(e){ if(btn){ btn.disabled=false; btn.textContent='讀不到這一卷，再試一次'; } return; }
+  if(token!==BSTOKEN) return;
+  const zs=terms.filter(t=>t.zh), es=terms.filter(t=>!t.zh), hits=[], byC={};
+  T.ch.forEach(c=>byC[c.c]=c);
+  for(const [c,vi] of g.v){ const ch=byC[c], r=ch&&ch.v[vi]; if(!r) continue;
+    const zt=bsPlain(r[1]), et=bsPlain(r[2]).replace(/’/g,"'");
+    if(terms.every(tm=>hasTerm(tm,zt,et))) hits.push({k:'v',c,v:r[0],zt,et}); }
+  for(const [c,vi] of g.n){ const ch=byC[c], r=ch&&ch.v[vi]; if(!r) continue; const pre=r[0]+'.';
+    const pick=o=>Object.entries(o||{}).filter(([k])=>k.startsWith(pre)).map(([k,t])=>[k.slice(pre.length),bsPlain(t)]).sort((a,b)=>a[0]-b[0]);
+    const okZ=zs.length?pick(ch.nz).filter(([n,t])=>zs.every(tm=>t.includes(tm.t))):[];
+    const okE=es.length?pick(ch.ne).filter(([n,t])=>{ const s=t.replace(/’/g,"'"); return es.every(tm=>tm.re.test(s)); }):[];
+    if((zs.length&&!okZ.length)||(es.length&&!okE.length)) continue;
+    hits.push({k:'n',c,v:r[0],notes:okZ.map(x=>['z',...x]).concat(okE.map(x=>['e',...x]))}); }
+  hits.sort((a,b)=>a.c-b.c||a.v-b.v||(a.k==='v'?-1:1));
+  g.hits=hits;
+  const nv=hits.filter(h=>h.k==='v').length, nn=hits.length-nv;
+  const cnt=document.getElementById('bsc-'+g.b); if(cnt) cnt.textContent=hits.length?[nv?`經文 ${nv} 節`:'',nn?`註解 ${nn} 節`:''].filter(Boolean).join('・'):'核對後沒有完全符合的';
+  const chip=document.querySelector(`[data-bgo="${g.b}"]`); if(chip){ chip.querySelector('small').textContent=hits.length; if(!hits.length) chip.style.opacity=.45; }
+  const box=document.getElementById('bsh-'+g.b); if(box){ box.innerHTML=bsHitsHTML(g,terms,20); const more=box.querySelector('.smore'); if(more) more.onclick=()=>{ box.innerHTML=bsHitsHTML(g,terms,1e9); }; }
+  if(btn) btn.remove();
+  if(token===BSTOKEN) bsSummary(terms);
+}
+function bsHitsHTML(g,terms,lim){
+  const ab=bName(g.b)[3];
+  return g.hits.slice(0,lim).map(h=>{
+    const ref=`<span class="bsref">${esc(ab)}${cnum(h.c)}${h.v?h.v:' 標題'}</span>`, href=`#bible/${g.b}/${h.c}/${h.v}`;
+    if(h.k==='v') return `<a class="shit" href="${href}" data-bj="v"><span class="sday"><b class="btag">經文</b>${ref}</span>${h.zt?`<span class="szh">${hlText(h.zt,terms,true)}</span>`:''}${h.et?`<span class="sen">${hlText(h.et,terms,false)}</span>`:''}</a>`;
+    const f=h.notes[0];
+    return `<a class="shit" href="${href}" data-bj="n" data-n="${f[1]}" data-lang="${f[0]}"><span class="sday"><b class="btag n">註解</b>${ref}</span>`+
+      h.notes.slice(0,3).map(([l,n,t])=>`<span class="${l==='z'?'szh':'sen'}"><b class="bnn">${l==='z'?'註':'Note '}${esc(n)}</b>${snip(t,terms,l==='z')}</span>`).join('')+
+      (h.notes.length>3?`<span class="sday">還有 ${h.notes.length-3} 則</span>`:'')+`</a>`;
+  }).join('')+(g.hits.length>lim?`<button type="button" class="btn smore">顯示這卷全部 ${g.hits.length} 處</button>`:'');
+}
+document.addEventListener('click',e=>{   // 點聖經搜尋結果：記下要標出哪些詞、打開哪一則註解
+  const a=e.target.closest('a.shit[data-bj]'); if(!a) return;
+  try{ sessionStorage.setItem('lib-bjump',JSON.stringify({h:a.getAttribute('href'),k:a.dataset.bj,n:a.dataset.n||'',lang:a.dataset.lang||'',q:bsParams(location.hash.replace(/^#bible\//,'')).q})); }catch(err){}
+});
+function markTerms(el,terms,zh){
+  const ts=terms.filter(t=>t.zh===zh); if(!el||!ts.length) return;
+  const re=new RegExp(ts.map(t=>zh?t.t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'):enRe(t.t).source).join('|'),zh?'g':'gi');
+  for(const tn of textNodes(el)){ const s=zh?tn.data:tn.data.replace(/’/g,"'"); re.lastIndex=0; const ms=[...s.matchAll(re)].filter(m=>m[0]);
+    for(const m of ms.reverse()){ const r=document.createRange(); r.setStart(tn,m.index); r.setEnd(tn,m.index+m[0].length); const mk=document.createElement('mark'); mk.className='sh'; try{ r.surroundContents(mk); }catch(err){} } }
+}
+async function bsApply(v){
+  let j=null; try{ j=JSON.parse(sessionStorage.getItem('lib-bjump')||'null'); }catch(e){}
+  if(!j||j.h!==location.hash) return; try{ sessionStorage.removeItem('lib-bjump'); }catch(e){}
+  const terms=parseQuery(j.q||''); if(!terms.length) return;
+  const row=document.getElementById('v-'+v); if(!row) return;
+  if(j.k==='v'){ row.querySelectorAll('.col').forEach(c=>markTerms(c,terms,c.classList.contains('zh'))); return; }
+  await bPanel(v,{n:j.n,lang:j.lang});
+  const P=document.getElementById('vp-'+v); if(!P) return;
+  P.querySelectorAll('.bnote').forEach(n=>markTerms(n,terms,n.dataset.lang==='z'));
+}
 
 // ---------- 內文搜尋 ----------
 // 索引（search_index.py）：中文每兩個字、英文單字 → 出現在哪幾天。先用索引找候選的天，再載入那本書逐段核對。
@@ -934,7 +1096,7 @@ function showSearch(h){
   $('#main').innerHTML=`<div class="crumb"><a href="#">← 書庫</a></div><section class="libhead"><h1>內文搜尋</h1>
     <form id="sform" class="tools" role="search"><input id="sq" type="search" value="${esc(o.q)}" placeholder="輸入詞或一段話；多個詞用空格分開" aria-label="搜尋內文"><button class="btn" type="submit">搜尋</button></form>
     <div class="tools"><span class="slab">範圍</span>${seg('m',[['row','同一段'],['day','同一天']])}<span class="slab">書</span>${seg('s',[['all','全部'],['fav','我的收藏'],['ls','生命讀經'],['other','其他書報']])}</div>
-    <p>中文、英文都可以搜。多個詞用空格分開，要同時出現才算；一段話含空格時用引號框起來，例如 "divine dispensing"。中文至少兩個字。</p></section><div id="sres"></div>`;
+    <p>中文、英文都可以搜。多個詞用空格分開，要同時出現才算；一段話含空格時用引號框起來，例如 "divine dispensing"。中文至少兩個字。${o.q?`　<a class="slink" href="${bsHash({q:o.q,t:'all',s:'all'})}">在聖經恢復本裏搜尋「${esc(o.q)}」→</a>`:''}</p></section><div id="sres"></div>`;
   const go=p=>{ const n={...o,...p,q:$('#sq').value.trim()}; location.hash=sHash(n); };
   $('#sform').onsubmit=e=>{e.preventDefault(); go({});};
   document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>go({m:b.dataset.m}));
@@ -1022,13 +1184,15 @@ function route(){
   if(!LIB.length) return;   // 還沒輸入密碼或書單還沒載入
   hideWord();
   const h=location.hash.slice(1), m=/^(b\d+)(?:-(d)?(\d+))?$/.exec(h);
+  if(h.startsWith('bible/q=')){ showBibleSearch(h.slice(6)); window.scrollTo(0,0); return; }
   const bm=/^bible(?:\/(\d+)(?:\/(\d+)(?:\/(\d+))?)?)?$/.exec(h);
   if(bm){ if(bm[2]) showBibleChapter(+bm[1],+bm[2],bm[3]!=null?+bm[3]:null); else if(bm[1]) showBibleBook(+bm[1]); else showBibleHome(); window.scrollTo(0,0); return; }
   if(h.startsWith('q=')) showSearch(h); else if(h==='ls') showLS(); else if(!m) showLib(); else if(m[3]) (m[2]?showDay(m[1],+m[3]):oldChap(m[1],+m[3])); else showBook(m[1]);
   window.scrollTo(0,0);
 }
-$('#openList').onclick=()=>{ location.hash=cur&&cur.bible?'bible/'+cur.bible:(cur&&cur.b?cur.b:''); };
-$('#openSearch').onclick=()=>{ location.hash='q='; };
+$('#openList').onclick=()=>{ location.hash=cur&&cur.bible?'bible/'+cur.bible:cur&&cur.bsearch?'bible':(cur&&cur.b?cur.b:''); };
+$('#openSearch').onclick=()=>{   // 在聖經裏按「搜尋」→ 聖經搜尋（可選本卷）；其他地方 → 書報內文搜尋
+  if(cur&&(cur.bible||cur.bsearch)){ if(cur.bible) BSCTX=cur.bible; location.hash='bible/q='; } else location.hash='q='; };
 document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!cur||!cur.d) return;
   if(e.key==='ArrowRight'&&!$('#next').disabled) $('#next').click(); if(e.key==='ArrowLeft'&&!$('#prev').disabled) $('#prev').click();
