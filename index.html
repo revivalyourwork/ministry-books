@@ -182,6 +182,12 @@ dialog::backdrop{background:rgba(10,20,22,.45)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:.8rem}
 .card{display:grid;gap:.3rem;padding:1rem;background:var(--paper);border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;align-content:start}
 .card:hover{border-color:var(--accent)}
+.bks{display:grid;grid-template-columns:repeat(auto-fill,minmax(3.3rem,1fr));gap:.45rem}
+.bk{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;background:var(--paper);border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;overflow:hidden}
+.bk b{font-family:var(--zh);font-size:1.15rem;font-weight:600;letter-spacing:.02em}
+.bk:hover{border-color:var(--accent);color:var(--accent)}
+.bk.done{background:color-mix(in srgb,var(--accent) 14%,var(--paper));border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.bkp{position:absolute;left:0;bottom:0;height:3px;background:var(--accent)}
 .card b{font-family:var(--zh);font-size:1.08rem}
 .card i{font-family:var(--enf);color:var(--en);font-size:.9rem}
 .card small{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
@@ -813,13 +819,13 @@ async function showBibleHome(){
   $('#main').innerHTML='<div class="loading">載入中…</div>';
   const I=await bidx(), rd=bRead(), last=load('lib-blast','');
   const card=x=>{ const [b,zt,et,za,n]=x, r=[...rd].filter(k=>k.startsWith(b+'.')).length;
-    return `<a class="card" href="#bible/${b}"><b>${esc(zt)}</b><i>${esc(et)}</i><small>${n} 章${r?`・已讀 ${r} 章`:''}</small>${r?`<div class="bar-p"><span style="width:${Math.round(r/n*100)}%"></span></div>`:''}</a>`; };
+    return `<a class="bk${r>=n?' done':''}" href="#bible/${b}" title="${esc(zt)} ${esc(et)}・${n} 章${r?`・已讀 ${r} 章`:''}" aria-label="${esc(zt)}"><b>${esc(za)}</b>${r&&r<n?`<span class="bkp" style="width:${Math.round(r/n*100)}%"></span>`:''}</a>`; };
   let h=`<div class="crumb"><a href="#">← 書庫</a></div><section class="libhead"><h1>聖經恢復本</h1><div class="ent">Holy Bible Recovery Version</div>
     <p>中英對照，含註解、串珠、綱目與書卷簡介。點節號或註解標號展開那一節的註解；每節可看原文逐字（舊約希伯來文、新約希臘文）與字典。</p>
     ${bsForm('','all')}</section>`;
   const lm=/^(\d+)\/(\d+)$/.exec(last||''); if(lm) h+=`<a class="cont" href="#bible/${lm[1]}/${lm[2]}"><span>繼續讀</span><b>${esc(bName(+lm[1])[1])} 第 ${lm[2]} 章</b></a>`;
-  h+=`<section class="aut"><h2>舊約<small>39 卷</small></h2><div class="cards">${I.books.slice(0,39).map(card).join('')}</div></section>`;
-  h+=`<section class="aut"><h2>新約<small>27 卷</small></h2><div class="cards">${I.books.slice(39).map(card).join('')}</div></section>`;
+  h+=`<section class="aut"><h2>舊約<small>39 卷</small></h2><div class="bks">${I.books.slice(0,39).map(card).join('')}</div></section>`;
+  h+=`<section class="aut"><h2>新約<small>27 卷</small></h2><div class="bks">${I.books.slice(39).map(card).join('')}</div></section>`;
   h+=`<p class="bsrc">資料來源：中文經文、註解、串珠、綱目取自聖經恢復本（臺灣福音書房，recoveryversion.com.tw）；英文經文與註解取自 Holy Bible Recovery Version（bibleread.online）；原文、詞形與英文字典取自 STEP Bible（www.STEPBible.org，CC BY 4.0）；原文字的中文字義取自信望愛站原文字典（bible.fhl.net，GNU FDL 授權），人名、地名用恢復本經文的譯名，信望愛沒有的少數字由 AI 撰寫並標明。</p>`;
   $('#main').innerHTML=h; bsBind();
 }
