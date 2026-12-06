@@ -187,6 +187,9 @@ dialog::backdrop{background:rgba(10,20,22,.45)}
 .bk b{font-family:var(--zh);font-size:1.15rem;font-weight:600;letter-spacing:.02em}
 .bk:hover{border-color:var(--accent);color:var(--accent)}
 .bk.done{background:color-mix(in srgb,var(--accent) 14%,var(--paper));border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.vjump{display:flex;flex-wrap:wrap;gap:.1rem .15rem;margin-top:.7rem;font-size:.78rem;font-variant-numeric:tabular-nums}
+.vjump a{min-width:1.7em;padding:.12rem .25rem;text-align:center;color:var(--muted);text-decoration:none;border-radius:6px}
+.vjump a:hover{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
 .bkp{position:absolute;left:0;bottom:0;height:3px;background:var(--accent)}
 .card b{font-family:var(--zh);font-size:1.08rem}
 .card i{font-family:var(--enf);color:var(--en);font-size:.9rem}
@@ -862,12 +865,17 @@ async function showBibleChapter(b,c,hv){
   const nn=Object.keys(ch.nz||{}).length, ne=Object.keys(ch.ne||{}).length;
   $('#main').innerHTML=`<div class="crumb"><a href="#">書庫</a> › <a href="#bible">聖經恢復本</a> › <a href="#bible/${b}">${esc(x[1])}</a></div>
   <section class="dayhead"><div class="eyebrow">聖經恢復本　·　${esc(x[1])}</div><h1>${esc(x[1])}　第 ${c} 章</h1><div class="ent">${esc(x[2])} ${c}</div>
-    <div class="meta"><span><b>${ch.v.filter(y=>y[0]).length}</b> 節</span><span>中文註解 <b>${nn}</b></span><span>英文註解 <b>${ne}</b></span><span class="tip">點節號或註解標號看註解・串珠・原文</span></div></section>
+    <div class="meta"><span><b>${ch.v.filter(y=>y[0]).length}</b> 節</span><span>中文註解 <b>${nn}</b></span><span>英文註解 <b>${ne}</b></span><span class="tip">點節號或註解標號看註解・串珠・原文</span></div>
+    <nav class="vjump" aria-label="跳到第幾節">${ch.v.filter(y=>y[0]).map(y=>`<a href="#" data-j="${y[0]}">${y[0]}</a>`).join('')}</nav></section>
   <div class="sec bible">${body}</div>
   <div class="foot"><label class="done"><input type="checkbox" id="doneBox" ${bRead().has(b+'.'+c)?'checked':''}> 這章讀完了</label>
     <div class="navs"><button class="btn" id="prev" ${prev?'':'disabled'}>← 上一章</button><button class="btn" id="up">目錄</button><button class="btn" id="next" ${next?'':'disabled'}>下一章 →</button></div></div>`;
   $('#prev').onclick=()=>location.hash='bible/'+prev; $('#next').onclick=()=>location.hash='bible/'+next; $('#up').onclick=()=>location.hash='bible/'+b;
   $('#doneBox').onchange=e=>{const s=bRead(); e.target.checked?s.add(b+'.'+c):s.delete(b+'.'+c); save('lib-bread',[...s]);};
+  $('.vjump').onclick=e=>{ const a=e.target.closest('a[data-j]'); if(!a) return; e.preventDefault();
+    const el=document.getElementById('v-'+a.dataset.j); if(!el) return; const hd=[...document.querySelectorAll('header,.top,.bar,#top')].find(x=>getComputedStyle(x).position==='sticky'||getComputedStyle(x).position==='fixed');
+    window.scrollTo({top:el.getBoundingClientRect().top+scrollY-(hd?hd.getBoundingClientRect().bottom:0)-12,behavior:'smooth'});
+    el.classList.remove('jump'); void el.offsetWidth; el.classList.add('jump'); setTimeout(()=>el.classList.remove('jump'),2000); };
   save('lib-blast',`${b}/${c}`); paintHL();
   if(hv!=null){ const el=document.getElementById('v-'+hv); if(el){ el.classList.add('jump'); setTimeout(()=>el.scrollIntoView({block:'center'}),30); setTimeout(()=>el.classList.remove('jump'),2500); } bsApply(hv); }
 }
