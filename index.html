@@ -744,7 +744,7 @@ async function showTCDay(n){
     <div class="navs"><button class="btn" id="prev" ${n<=1?'disabled':''}>← 前一天</button><button class="btn" id="up">進度表</button><button class="btn" id="next" ${n>=N?'disabled':''}>後一天 →</button></div></div>`;
   $('#prev').onclick=()=>location.hash=`tc-d${n-1}`; $('#next').onclick=()=>location.hash=`tc-d${n+1}`; $('#up').onclick=()=>location.hash='tc';
   $('#doneBox').onchange=e=>{e.target.checked?readSet.add('tc-d'+n):readSet.delete('tc-d'+n);save('lib-read',[...readSet]);};
-  paintHL(); ttsMount();
+  paintHL(); ttsMount(n);
   for(const el of document.querySelectorAll('.tcvs')){ const h=await tcVerses(JSON.parse(el.dataset.v)); if(location.hash!==want) return; el.innerHTML=h||'<p class="tcv">（經文讀不到，請點上面的經節）</p>'; }
 }
 
@@ -772,25 +772,51 @@ function ttsSpeak(){
   u.onend=()=>{ if(TTS.on&&TTS.q[TTS.i]===c){ TTS.i++; ttsSpeak(); } };
   u.onerror=e=>{ if(e.error!=='interrupted'&&e.error!=='canceled'&&TTS.on&&TTS.q[TTS.i]===c){ TTS.i++; ttsSpeak(); } };
   ttsMark(); speechSynthesis.speak(u); }
+// GitHub 版有預先做好的 MP3（微軟神經語音 曉臻）：audio/tc/dN.mp3 ＋ dN.json（每段開始的秒數）；沒有就用裝置語音
+const AUD={a:null,t:null,n:0,k:-1};
+const AUD_SEL='.tconly .tch, .tconly .tclab, .tconly .tcv, .tconly .col.zh h2, .tconly .col.zh h3, .tconly .col.zh p';
+async function audLoad(n){
+  try{ const r=await fetch(`audio/tc/d${n}.json`); if(!r.ok) return; const j=await r.json(); if(cur.tc!==n) return; AUD.t=j.t; AUD.n=n; ttsUI(); }catch(e){} }
+function audA(){
+  if(AUD.a) return AUD.a;
+  const a=new Audio(`audio/tc/d${AUD.n}.mp3`); a.preload='auto'; a.playbackRate=TTS.rate;
+  a.ontimeupdate=audTick; a.onended=()=>ttsStop(true);
+  a.onpause=()=>{ if(TTS.on&&!a.ended){ TTS.on=false; TTS.i=1; ttsUI(); } };   // 鎖屏／耳機按鍵暫停
+  a.onplay=()=>{ if(!TTS.on){ TTS.on=true; ttsUI(); } };
+  if('mediaSession' in navigator&&window.MediaMetadata) navigator.mediaSession.metadata=new MediaMetadata({title:document.title,artist:TC.title,album:TC.sub});
+  return AUD.a=a; }
+function audTick(){
+  const a=AUD.a, t=AUD.t; if(!a||!t) return; let i=0; for(let j=0;j<t.length;j++){ if(t[j][1]<=a.currentTime+0.05) i=j; else break; }
+  if(i===AUD.k) return; AUD.k=i; const el=document.querySelectorAll(AUD_SEL)[t[i][0]];
+  document.querySelectorAll('.tts-now').forEach(x=>x.classList.remove('tts-now')); if(!el) return; el.classList.add('tts-now');
+  if(document.hidden) return; const r=el.getBoundingClientRect(), top=($('header.bar')?.getBoundingClientRect().bottom||0);
+  if(r.top<top+10||r.bottom>innerHeight-40) window.scrollTo({top:scrollY+r.top-top-innerHeight*.25,behavior:'smooth'}); }
+function audPlay(el){
+  const a=audA();
+  if(el){ const k=[...document.querySelectorAll(AUD_SEL)].indexOf(el), e=AUD.t.find(x=>x[0]===k); if(e) a.currentTime=e[1]; }
+  TTS.on=true; AUD.k=-1; a.play().catch(()=>{ TTS.on=false; ttsUI(); }); ttsUI(); audTick(); }
 function ttsPlay(from){
+  if(AUD.t){ audPlay(from!=null?ttsQueue()[from]?.el:null); return; }
   if(!('speechSynthesis' in window)){ alert('這個瀏覽器不支援朗讀。'); return; }
   TTS.q=ttsQueue(); if(from!=null) TTS.i=from; if(TTS.i>=TTS.q.length) TTS.i=0;
   TTS.voice=ttsVoice(); TTS.on=true; speechSynthesis.cancel(); ttsUI(); setTimeout(ttsSpeak,60); }
-function ttsPause(){ TTS.on=false; speechSynthesis.cancel(); ttsMark(); ttsUI(); }   // 暫停＝停在這一段，再按從這一段開頭念
-function ttsStop(done){ TTS.on=false; TTS.i=0; if('speechSynthesis' in window) speechSynthesis.cancel(); document.querySelectorAll('.tts-now').forEach(x=>x.classList.remove('tts-now')); ttsUI(done); }
+function ttsPause(){ if(AUD.a){ TTS.on=false; TTS.i=1; AUD.a.pause(); ttsUI(); return; }
+  TTS.on=false; speechSynthesis.cancel(); ttsMark(); ttsUI(); }   // 暫停＝停在這一段，再按從這一段開頭念
+function ttsStop(done){ TTS.on=false; TTS.i=0; if(AUD.a){ AUD.a.pause(); AUD.a.currentTime=0; AUD.k=-1; } if('speechSynthesis' in window) speechSynthesis.cancel(); document.querySelectorAll('.tts-now').forEach(x=>x.classList.remove('tts-now')); ttsUI(done); }
 function ttsUI(done){
   const b=$('#tts'); if(!b) return;
   b.querySelector('.tp').textContent=TTS.on?'❚❚ 暫停':TTS.i?'▶ 繼續聽':done?'▶ 再聽一次':'🎧 聽';
   b.classList.toggle('playing',TTS.on); b.querySelector('.tr').textContent=TTS.rate+'×';
   b.querySelector('.ts').hidden=!TTS.on&&!TTS.i; b.querySelector('.tr').hidden=!TTS.on&&!TTS.i; }
 function ttsPlace(){ const b=$('#tts'); if(b) b.style.top=(($('header.bar')?.getBoundingClientRect().bottom)||8)+8+'px'; }
-function ttsMount(){
-  ttsStop(); const d=document.createElement('div'); d.id='tts'; d.className='tts';
+function ttsMount(n){
+  ttsStop(); if(AUD.a){ AUD.a.removeAttribute('src'); AUD.a.load(); } AUD.a=null; AUD.t=null; if(n) audLoad(n);
+  const d=document.createElement('div'); d.id='tts'; d.className='tts';
   d.innerHTML=`<button type="button" class="tp" aria-label="朗讀這一天的內容"></button><button type="button" class="tr" title="語速" hidden></button><button type="button" class="ts" title="停止" aria-label="停止" hidden>■</button>`;
   $('#main').appendChild(d); ttsPlace(); ttsUI();
   d.querySelector('.tp').onclick=()=>TTS.on?ttsPause():ttsPlay();
   d.querySelector('.ts').onclick=()=>ttsStop();
-  d.querySelector('.tr').onclick=()=>{ const R=[0.8,1,1.2,1.5]; TTS.rate=R[(R.indexOf(TTS.rate)+1)%R.length]; save('tc-rate',TTS.rate); if(TTS.on){ speechSynthesis.cancel(); setTimeout(ttsSpeak,60);} ttsUI(); };
+  d.querySelector('.tr').onclick=()=>{ const R=[0.8,1,1.2,1.5]; TTS.rate=R[(R.indexOf(TTS.rate)+1)%R.length]; save('tc-rate',TTS.rate); if(AUD.a) AUD.a.playbackRate=TTS.rate; else if(TTS.on){ speechSynthesis.cancel(); setTimeout(ttsSpeak,60);} ttsUI(); };
   // 點兩下某一段：從那一段開始念
   $('.tconly').ondblclick=e=>{ const el=e.target.closest('.tch,.tclab,.tcv,.col.zh p,.col.zh h2,.col.zh h3'); if(!el) return; getSelection().removeAllRanges();
     const q=ttsQueue(), k=q.findIndex(c=>c.el===el); if(k>=0) ttsPlay(k); };
