@@ -187,6 +187,17 @@ dialog::backdrop{background:rgba(10,20,22,.45)}
 .bk b{font-family:var(--zh);font-size:1.15rem;font-weight:600;letter-spacing:.02em}
 .bk:hover{border-color:var(--accent);color:var(--accent)}
 .bk.done{background:color-mix(in srgb,var(--accent) 14%,var(--paper));border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.tccard{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 6%,var(--paper))}
+.tcnow{font-size:.88rem;color:var(--accent)}
+.tctoc .lb{display:grid;gap:.1rem}.tct{display:block}.tcrd{display:block;font-size:.8rem;color:var(--muted)}
+.tconly{max-width:46rem;margin-inline:auto}.tconly .en{display:none}.tconly .row{grid-template-columns:1fr}.tconly .row+.row{border-top:0;padding-top:0}
+.tcmsg+.tcmsg{margin-top:2.4rem;padding-top:1.4rem;border-top:2px solid var(--line)}
+.tch{font-family:var(--zh);font-size:1.25rem;margin:.2rem 0 .8rem}
+.tcbox{margin:0 0 1.2rem;padding:.8rem 1rem;background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px}
+.tclab{font-weight:700;color:var(--accent);margin-bottom:.4rem}
+.tcref{font-size:.8rem;color:var(--muted);margin:.5rem 0 .1rem}
+.tcv{margin:.2rem 0;font-family:var(--zh);line-height:1.9;text-indent:0}
+.tcvn{display:inline-block;min-width:2.6em;margin-right:.3em;font-size:.78rem;color:var(--accent);text-decoration:none;font-variant-numeric:tabular-nums}
 .vjump{display:flex;flex-wrap:wrap;gap:.1rem .15rem;margin-top:.7rem;font-size:.78rem;font-variant-numeric:tabular-nums}
 .vjump a{min-width:1.7em;padding:.12rem .25rem;text-align:center;color:var(--muted);text-decoration:none;border-radius:6px}
 .vjump a:hover{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
@@ -558,6 +569,7 @@ function renderCards(){
   const q=LQ.trim().toLowerCase();
   const hit=b=>(!LAU||b.au===LAU)&&(!q||b.zt.toLowerCase().includes(q)||b.et.toLowerCase().includes(q)||(AU[b.au]||'').includes(q));
   let h=q?`<a class="cont" href="${sHash({q:LQ.trim(),m:'row',s:'all'})}"><span>在內文中搜尋</span><b>${esc(LQ.trim())}</b><span>找有這些詞的段落</span></a>`:'', total=0;
+  if(!q&&!LAU&&tcOn()) h+=tcCard();   // 特會進度：放最上面
   const favs=FAV.map(id=>LIB.find(b=>b.id===id)).filter(Boolean);
   if(favs.length&&!q&&!LAU)   // 我的收藏：放最上面，照加入的順序
     h+=`<section class="aut favs"><h2>★ 我的收藏<small>${favs.length} 本</small></h2><div class="cards">${favs.map(card).join('')}</div></section>`;
@@ -598,6 +610,73 @@ function showLS(){
   const nd=all.reduce((s,b)=>s+b.nd,0);
   $('#main').innerHTML=`<div class="crumb"><a href="#">← 書庫</a></div><section class="libhead"><h1>生命讀經</h1><div class="ent">Life-Study of the Bible</div><p>李常受・${all.length} 冊・${nd.toLocaleString()} 天・每天約 10 分鐘</p></section>`+
     [['舊約',ot],['新約',nt]].map(([t,bs])=>`<section class="aut"><h2>${t}<small>${bs.length} 冊</small></h2><div class="cards">${bs.map(card).join('')}</div></section>`).join('');
+}
+
+// ---------- 特會每日進度（tc_plan.py 產生下面這一行；只讀中文，每篇讀經放最上面） ----------
+const TC={"id":"b517","title":"青少年特會","sub":"彼得前後書生命讀經","conf":"2027-01-30","confEnd":"2027-02-01","msgs":[{"ci":0,"t":"彼得前書　第一篇　引言","rd":"彼得前書一章一至二節","v":[[60,1,1,2]]},{"ci":1,"t":"彼得前書　第二篇　三一神在選民身上工作，使他們有分於祂完全的救恩","rd":"彼得前書一章一至二節","v":[[60,1,1,2]]},{"ci":2,"t":"彼得前書　第三篇　三一神完全的救恩及其結果（一）","rd":"彼得前書一章三至四節","v":[[60,1,3,4]]},{"ci":3,"t":"彼得前書　第四篇　那靈的聖別，蒙血所灑，以及活的盼望","rd":"彼得前書一章二至四節","v":[[60,1,2,4]]},{"ci":4,"t":"彼得前書　第五篇　三一神完全的救恩及其結果（二）","rd":"彼得前書一章五至九節","v":[[60,1,5,9]]},{"ci":5,"t":"彼得前書　第六篇　三一神完全的救恩及其結果（三）","rd":"彼得前書一章五至九節","v":[[60,1,5,9]]},{"ci":6,"t":"彼得前書　第七篇　神完全救恩的三個階段","rd":"彼得前書一章五節","v":[[60,1,5,5]]},{"ci":7,"t":"彼得前書　第八篇　三一神完全的救恩及其結果（四）","rd":"彼得前書一章十至十二節","v":[[60,1,10,12]]},{"ci":8,"t":"彼得前書　第九篇　三一神完全的救恩及其結果（五）","rd":"彼得前書一章十至十二節","v":[[60,1,10,12]]},{"ci":9,"t":"彼得前書　第十篇　彼得對三一神的稱讚","rd":"彼得前書一章三至十二節","v":[[60,1,3,12]]},{"ci":10,"t":"彼得前書　第十一篇　三一神完全的救恩及其結果（六）","rd":"彼得前書一章十三至十七節","v":[[60,1,13,17]]},{"ci":11,"t":"彼得前書　第十二篇　三一神完全的救恩及其結果（七）","rd":"彼得前書一章十五節，十八至十九節","v":[[60,1,15,15],[60,1,18,19]]},{"ci":12,"t":"彼得前書　第十三篇　三一神完全的救恩及其結果（八）","rd":"彼得前書一章二十至二十一節","v":[[60,1,20,21]]},{"ci":13,"t":"彼得前書　第十四篇　三一神完全的救恩及其結果（九）","rd":"彼得前書一章二十二至二十五節","v":[[60,1,22,25]]},{"ci":14,"t":"彼得前書　第十五篇　生命的長大及其結果（一）","rd":"彼得前書二章一至四節，六至八節","v":[[60,2,1,4],[60,2,6,8]]},{"ci":15,"t":"彼得前書　第十六篇　生命的長大及其結果（二）","rd":"彼得前書二章一至四節，六至八節","v":[[60,2,1,4],[60,2,6,8]]},{"ci":16,"t":"彼得前書　第十七篇　生命的長大及其結果（三）","rd":"彼得前書二章四節，六至八節","v":[[60,2,4,4],[60,2,6,8]]},{"ci":17,"t":"彼得前書　第十八篇　生命的長大及其結果（四）","rd":"彼得前書二章五節，九至十節","v":[[60,2,5,5],[60,2,9,10]]},{"ci":18,"t":"彼得前書　第十九篇　基督徒的生活及其苦難（一）","rd":"彼得前書二章十一至二十節","v":[[60,2,11,20]]},{"ci":19,"t":"彼得前書　第二十篇　基督徒的生活及其苦難（二）","rd":"彼得前書二章二十一至二十三節","v":[[60,2,21,23]]},{"ci":20,"t":"彼得前書　第二十一篇　基督徒的生活及其苦難（三）","rd":"彼得前書二章二十一至二十五節","v":[[60,2,21,25]]},{"ci":21,"t":"彼得前書　第二十二篇　基督徒的生活及其苦難（四）","rd":"彼得前書三章一至六節","v":[[60,3,1,6]]},{"ci":22,"t":"彼得前書　第二十三篇　基督徒的生活及其苦難（五）","rd":"彼得前書三章七至十三節","v":[[60,3,7,13]]},{"ci":23,"t":"彼得前書　第二十四篇　基督徒的生活及其苦難（六）","rd":"彼得前書三章十四至二十二節","v":[[60,3,14,22]]},{"ci":24,"t":"彼得前書　第二十五篇　基督徒的生活及其苦難（七）","rd":"彼得前書三章十四至二十二節","v":[[60,3,14,22]]},{"ci":25,"t":"彼得前書　第二十六篇　基督徒的生活及其苦難（八）","rd":"彼得前書四章一至四節","v":[[60,4,1,4]]},{"ci":26,"t":"彼得前書　第二十七篇　基督徒的生活及其苦難（九）","rd":"彼得前書四章一至十一節","v":[[60,4,1,11]]},{"ci":27,"t":"彼得前書　第二十八篇　基督徒的生活及其苦難（十）","rd":"彼得前書四章十二至十九節","v":[[60,4,12,19]]},{"ci":28,"t":"彼得前書　第二十九篇　基督徒的生活及其苦難（十一）","rd":"彼得前書四章十七至十九節","v":[[60,4,17,19]]},{"ci":29,"t":"彼得前書　第三十篇　神行政的審判（一）","rd":"彼得前書一章十七節，二章二十三節，四章五至六節，十二節，十七至十九節","v":[[60,1,17,17],[60,2,23,23],[60,4,5,6],[60,4,12,12],[60,4,17,19]]},{"ci":30,"t":"彼得前書　第三十一篇　神行政的審判（二）","rd":"彼得前書一章十七節，二章二十三節，四章五至七節，十二節，十七至十九節","v":[[60,1,17,17],[60,2,23,23],[60,4,5,7],[60,4,12,12],[60,4,17,19]]},{"ci":31,"t":"彼得前書　第三十二篇　長老的牧養及其賞賜","rd":"彼得前書五章一至四節","v":[[60,5,1,4]]},{"ci":32,"t":"彼得前書　第三十三篇　神大能的手及其目標（一）","rd":"彼得前書五章五至九節","v":[[60,5,5,9]]},{"ci":33,"t":"彼得前書　第三十四篇　神大能的手及其目標（二）","rd":"彼得前書五章五至十四節","v":[[60,5,5,14]]},{"ci":34,"t":"彼得後書　第一篇　神聖的供備（一）","rd":"彼得後書一章一至四節","v":[[61,1,1,4]]},{"ci":35,"t":"彼得後書　第二篇　神聖的供備（二）","rd":"彼得後書一章一至四節","v":[[61,1,1,4]]},{"ci":36,"t":"彼得後書　第三篇　神聖的供備（三）","rd":"彼得後書一章一至四節","v":[[61,1,1,4]]},{"ci":37,"t":"彼得後書　第四篇　神聖的供備（四）","rd":"彼得後書一章一至四節","v":[[61,1,1,4]]},{"ci":38,"t":"彼得後書　第五篇　神聖的供備（五）","rd":"彼得後書一章一至四節","v":[[61,1,1,4]]},{"ci":39,"t":"彼得後書　第六篇　神聖的供備（六）","rd":"彼得後書一章五至十一節","v":[[61,1,5,11]]},{"ci":40,"t":"彼得後書　第七篇　神聖的供備（七）","rd":"彼得後書一章五至十一節","v":[[61,1,5,11]]},{"ci":41,"t":"彼得後書　第八篇　神聖的供備（八）","rd":"彼得後書一章十二至二十一節","v":[[61,1,12,21]]},{"ci":42,"t":"彼得後書　第九篇　神聖的行政（一）","rd":"彼得後書二章一至九節","v":[[61,2,1,9]]},{"ci":43,"t":"彼得後書　第十篇　神聖的行政（二）","rd":"彼得後書二章十至二十二節","v":[[61,2,10,22]]},{"ci":44,"t":"彼得後書　第十一篇　神聖的行政（三）","rd":"彼得後書三章一至九節","v":[[61,3,1,9]]},{"ci":45,"t":"彼得後書　第十二篇　神聖的行政（四）","rd":"彼得後書三章十至十二節","v":[[61,3,10,12]]},{"ci":46,"t":"彼得後書　第十三篇　神聖的行政（五）","rd":"彼得後書三章十三至十八節","v":[[61,3,13,18]]}],"days":[{"dt":"2026-12-22","m":[0],"min":18},{"dt":"2026-12-23","m":[1],"min":14},{"dt":"2026-12-24","m":[2],"min":13},{"dt":"2026-12-25","m":[3,4],"min":21},{"dt":"2026-12-26","m":[5],"min":15},{"dt":"2026-12-27","m":[6,7],"min":23},{"dt":"2026-12-28","m":[8,9],"min":24},{"dt":"2026-12-29","m":[10],"min":12},{"dt":"2026-12-30","m":[11,12],"min":25},{"dt":"2026-12-31","m":[13],"min":16},{"dt":"2027-01-01","m":[14,15],"min":25},{"dt":"2027-01-02","m":[16],"min":12},{"dt":"2027-01-03","m":[17],"min":18},{"dt":"2027-01-04","m":[18],"min":22},{"dt":"2027-01-05","m":[19],"min":12},{"dt":"2027-01-06","m":[20],"min":16},{"dt":"2027-01-07","m":[21],"min":15},{"dt":"2027-01-08","m":[22,23],"min":24},{"dt":"2027-01-09","m":[24],"min":12},{"dt":"2027-01-10","m":[25],"min":15},{"dt":"2027-01-11","m":[26],"min":12},{"dt":"2027-01-12","m":[27],"min":16},{"dt":"2027-01-13","m":[28],"min":13},{"dt":"2027-01-14","m":[29],"min":15},{"dt":"2027-01-15","m":[30],"min":15},{"dt":"2027-01-16","m":[31],"min":15},{"dt":"2027-01-17","m":[32],"min":15},{"dt":"2027-01-18","m":[33],"min":11},{"dt":"2027-01-19","m":[34],"min":12},{"dt":"2027-01-20","m":[35],"min":17},{"dt":"2027-01-21","m":[36],"min":15},{"dt":"2027-01-22","m":[37,38],"min":22},{"dt":"2027-01-23","m":[39],"min":15},{"dt":"2027-01-24","m":[40],"min":12},{"dt":"2027-01-25","m":[41],"min":16},{"dt":"2027-01-26","m":[42,43],"min":22},{"dt":"2027-01-27","m":[44],"min":12},{"dt":"2027-01-28","m":[45],"min":15},{"dt":"2027-01-29","m":[46],"min":13}]};
+const tcDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
+const tcMD=s=>{const d=tcDate(s);return `${d.getMonth()+1}/${d.getDate()}（${'日一二三四五六'[d.getDay()]}）`;};
+function tcToday(){   // 今天是第幾天（還沒開始 → 1，過了 → 最後一天）
+  const t=new Date(); t.setHours(0,0,0,0); const k=TC.days.findIndex(d=>tcDate(d.dt).getTime()===t.getTime());
+  return k>=0?k+1:(t<tcDate(TC.days[0].dt)?1:TC.days.length); }
+const tcOn=()=>TC.days&&new Date()<=new Date(tcDate(TC.confEnd).getTime()+86400000*3);   // 特會過後三天就收起來
+const tcRead=n=>readSet.has('tc-d'+n);
+const tcShort=t=>t.replace(/^彼得(前|後)書　第(.+?)篇.*$/,'彼$1 第$2篇');
+function tcCard(){
+  const n=tcToday(), d=TC.days[n-1], r=TC.days.filter((_,k)=>tcRead(k+1)).length, N=TC.days.length;
+  return `<section class="aut tcsec"><h2>${esc(TC.title)}<small>${tcMD(TC.conf).replace(/（.）/,'')}–${tcMD(TC.confEnd).replace(/（.）/,'')}</small></h2><div class="cards">
+    <a class="card tccard" href="#tc"><b>${esc(TC.sub)}・每日進度</b><small>${N} 天・只讀中文・${r?`已讀 ${r} 天`:'還沒開始'}</small>
+    <span class="tcnow">今天 ${tcMD(d.dt)}：${d.m.map(i=>esc(tcShort(TC.msgs[i].t))).join('、')}</span>
+    ${r?`<div class="bar-p"><span style="width:${Math.round(r/N*100)}%"></span></div>`:''}</a></div></section>`; }
+function showTC(){
+  cur={tc:0}; document.title=`${TC.sub} · ${TC.title}`; $('#subtitle').textContent=TC.title;
+  const n=tcToday(), N=TC.days.length, r=TC.days.filter((_,k)=>tcRead(k+1)).length;
+  let h=`<div class="crumb"><a href="#">← 書庫</a></div><section class="libhead"><h1>${esc(TC.sub)}</h1><div class="ent">${esc(TC.title)}　${tcMD(TC.conf)}～${tcMD(TC.confEnd)}</div>
+    <p>${tcMD(TC.days[0].dt)}～${tcMD(TC.days[N-1].dt)}，共 ${N} 天讀完 ${TC.msgs.length} 篇，特會前一天讀完。只讀中文；每篇的讀經經文放在那一篇最上面。${r?`已讀 ${r} 天。`:''}</p>
+    ${r?`<div class="bar-p"><span style="width:${Math.round(r/N*100)}%"></span></div>`:''}</section>
+    <a class="cont" href="#tc-d${n}"><span>今天</span><b>第 ${n} 天・${tcMD(TC.days[n-1].dt)}</b><span>${TC.days[n-1].m.map(i=>esc(tcShort(TC.msgs[i].t))).join('、')}</span></a><ol class="toc tctoc">`;
+  TC.days.forEach((d,k)=>{ const rd=tcRead(k+1);
+    h+=`<li class="${rd?'rd':''}${k+1===n?' now':''}"><a href="#tc-d${k+1}"><span class="n">${rd?'✓ ':''}${tcMD(d.dt)}</span><span class="lb">${d.m.map(i=>{const m=TC.msgs[i];return `<span class="tct">${esc(m.t)}</span>${m.rd?`<span class="tcrd">讀經：${esc(m.rd)}</span>`:''}`;}).join('')}</span><span class="mn">${d.min} 分</span></a></li>`; });
+  $('#main').innerHTML=h+'</ol>';
+}
+async function tcVerses(v){   // [[書,章,起,迄],...] → 恢復本經文（中文）
+  await bidx(); let h='';
+  for(const [b,c,v1,v2] of v){
+    let T; try{ T=await bget('t'+b); }catch(e){ continue; }
+    const ch=T.ch.find(x=>x.c===c); if(!ch) continue;
+    const vs=ch.v.filter(x=>x[0]>=v1&&x[0]<=v2&&x[1]);
+    h+=`<div class="tcref">${esc(bName(b)[3])}${c}:${v1}${v2>v1&&v2<999?'～'+v2:''}</div>`+vs.map(([n,z])=>`<p class="tcv"><span class="tcvn">${c}:${n}</span>${esc(bplain(z).replace(/ˍ/g,' '))}</p>`).join('');
+  }
+  return h;
+}
+async function showTCDay(n){
+  const want=location.hash, N=TC.days.length; n=Math.min(Math.max(n,1),N);
+  const b=await getBook(TC.id); if(!b||location.hash!==want) return;
+  const d=TC.days[n-1];
+  cur={b:TC.id,d:n,tc:n}; document.title=`${tcMD(d.dt)} · ${TC.sub}`; $('#subtitle').textContent=TC.title;
+  let zc=0, body='';
+  for(const i of d.m){
+    const m=TC.msgs[i], c=b.c[m.ci];
+    body+=`<div class="tcmsg"><h2 class="tch">${esc(c.zt)}</h2>`;
+    if(m.rd) body+=`<div class="tcbox"><div class="tclab">讀經　${esc(m.rd)}</div><div class="tcvs" data-v='${JSON.stringify(m.v)}'>載入經文中…</div></div>`;
+    c.r.forEach((r,j)=>{
+      if(j===0&&m.rd&&Array.isArray(r)) r=[r[0].slice(1),[]];   // 讀經那一段已經放在上面
+      const [z]=Array.isArray(r)?r:[[r.h[0]]]; z.forEach(x=>zc+=plainT(x).replace(/\s/g,'').length);
+      if(Array.isArray(r)&&!r[0].length) return;
+      body+=rowHTML(r,m.ci,j);
+    });
+    body+='</div>';
+  }
+  $('#main').innerHTML=`<div class="crumb"><a href="#">書庫</a> › <a href="#tc">${esc(TC.sub)}・每日進度</a></div>
+  <section class="dayhead"><div class="eyebrow">${esc(TC.title)}　·　第 ${n} 天 / ${N}</div><h1>${tcMD(d.dt)}</h1><div class="ent">${d.m.map(i=>esc(tcShort(TC.msgs[i].t))).join('、')}</div>
+    <div class="meta"><span>約 <b>${d.min}</b> 分鐘</span><span>中文 <b>${zc.toLocaleString()}</b> 字</span><span class="tip">只讀中文・經節可點開・選取文字可畫線</span></div></section>
+  <div class="sec tconly">${body}</div>
+  <div class="foot"><label class="done"><input type="checkbox" id="doneBox" ${tcRead(n)?'checked':''}> 今天這份讀完了</label>
+    <div class="navs"><button class="btn" id="prev" ${n<=1?'disabled':''}>← 前一天</button><button class="btn" id="up">進度表</button><button class="btn" id="next" ${n>=N?'disabled':''}>後一天 →</button></div></div>`;
+  $('#prev').onclick=()=>location.hash=`tc-d${n-1}`; $('#next').onclick=()=>location.hash=`tc-d${n+1}`; $('#up').onclick=()=>location.hash='tc';
+  $('#doneBox').onchange=e=>{e.target.checked?readSet.add('tc-d'+n):readSet.delete('tc-d'+n);save('lib-read',[...readSet]);};
+  paintHL();
+  for(const el of document.querySelectorAll('.tcvs')){ const h=await tcVerses(JSON.parse(el.dataset.v)); if(location.hash!==want) return; el.innerHTML=h||'<p class="tcv">（經文讀不到，請點上面的經節）</p>'; }
 }
 
 // ---------- 一本書 ----------
@@ -1246,10 +1325,12 @@ function route(){
   if(h.startsWith('bible/q=')){ showBibleSearch(h.slice(6)); window.scrollTo(0,0); return; }
   const bm=/^bible(?:\/(\d+)(?:\/(\d+)(?:\/(\d+))?)?)?$/.exec(h);
   if(bm){ if(bm[2]) showBibleChapter(+bm[1],+bm[2],bm[3]!=null?+bm[3]:null); else if(bm[1]) showBibleBook(+bm[1]); else showBibleHome(); window.scrollTo(0,0); return; }
+  const tm=/^tc(?:-d(\d+))?$/.exec(h);
+  if(tm&&TC.days){ tm[1]?showTCDay(+tm[1]):showTC(); window.scrollTo(0,0); return; }
   if(h.startsWith('q=')) showSearch(h); else if(h==='ls') showLS(); else if(!m) showLib(); else if(m[3]) (m[2]?showDay(m[1],+m[3]):oldChap(m[1],+m[3])); else showBook(m[1]);
   window.scrollTo(0,0);
 }
-$('#openList').onclick=()=>{ location.hash=cur&&cur.bible?'bible/'+cur.bible:cur&&cur.bsearch?'bible':(cur&&cur.b?cur.b:''); };
+$('#openList').onclick=()=>{ location.hash=cur&&cur.tc!=null?'tc':cur&&cur.bible?'bible/'+cur.bible:cur&&cur.bsearch?'bible':(cur&&cur.b?cur.b:''); };
 $('#openSearch').onclick=()=>{   // 在聖經裏按「搜尋」→ 聖經搜尋（可選本卷）；其他地方 → 書報內文搜尋
   if(cur&&(cur.bible||cur.bsearch)){ if(cur.bible) BSCTX=cur.bible; location.hash='bible/q='; } else location.hash='q='; };
 document.addEventListener('keydown',e=>{
