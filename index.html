@@ -199,6 +199,12 @@ dialog::backdrop{background:rgba(10,20,22,.45)}
 .kkh .kr.on{border-left-width:5px;box-shadow:0 0 0 1px var(--accent) inset}
 .kkh .kr.off{opacity:.5;background:transparent;border-left-color:var(--line)}
 .kkh .kon{float:right;font-size:.7rem;color:#fff;background:var(--accent);border-radius:999px;padding:0 .45rem;margin-left:.3rem}
+.tts{position:fixed;right:max(12px,env(safe-area-inset-right,0px));z-index:30;display:flex;gap:.3rem;align-items:center}
+.tts button{font:inherit;font-size:.9rem;border:1px solid var(--accent);background:var(--paper);color:var(--accent);border-radius:999px;padding:.45rem .85rem;box-shadow:0 2px 10px rgba(0,0,0,.12);cursor:pointer}
+.tts .tp{background:var(--accent);color:#fff;font-weight:700}
+.tts.playing .tp{background:var(--paper);color:var(--accent)}
+.tts .tr,.tts .ts{padding:.45rem .6rem;font-variant-numeric:tabular-nums}
+.tts-now{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:6px;box-shadow:-6px 0 0 color-mix(in srgb,var(--accent) 12%,transparent)}
 .tccard{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 6%,var(--paper))}
 .tcnow{font-size:.88rem;color:var(--accent)}
 .tctoc .lb{display:grid;gap:.1rem}.tct{display:block}.tcrd{display:block;font-size:.8rem;color:var(--muted)}
@@ -732,15 +738,66 @@ async function showTCDay(n){
   }
   $('#main').innerHTML=`<div class="crumb"><a href="#">書庫</a> › <a href="#tc">${esc(TC.sub)}・每日進度</a></div>
   <section class="dayhead"><div class="eyebrow">${esc(TC.title)}　·　第 ${n} 天 / ${N}</div><h1>${tcMD(d.dt)}</h1><div class="ent">${d.m.map(i=>esc(tcShort(TC.msgs[i].t))).join('、')}</div>
-    <div class="meta"><span>約 <b>${d.min}</b> 分鐘</span><span>中文 <b>${zc.toLocaleString()}</b> 字</span><span class="tip">只讀中文・經節可點開・選取文字可畫線</span></div></section>
+    <div class="meta"><span>約 <b>${d.min}</b> 分鐘</span><span>中文 <b>${zc.toLocaleString()}</b> 字</span><span class="tip">右上角「🎧 聽」可以用聽的・點兩下某一段從那裏開始念</span></div></section>
   <div class="sec tconly">${body}</div>
   <div class="foot"><label class="done"><input type="checkbox" id="doneBox" ${tcRead(n)?'checked':''}> 今天這份讀完了</label>
     <div class="navs"><button class="btn" id="prev" ${n<=1?'disabled':''}>← 前一天</button><button class="btn" id="up">進度表</button><button class="btn" id="next" ${n>=N?'disabled':''}>後一天 →</button></div></div>`;
   $('#prev').onclick=()=>location.hash=`tc-d${n-1}`; $('#next').onclick=()=>location.hash=`tc-d${n+1}`; $('#up').onclick=()=>location.hash='tc';
   $('#doneBox').onchange=e=>{e.target.checked?readSet.add('tc-d'+n):readSet.delete('tc-d'+n);save('lib-read',[...readSet]);};
-  paintHL();
+  paintHL(); ttsMount();
   for(const el of document.querySelectorAll('.tcvs')){ const h=await tcVerses(JSON.parse(el.dataset.v)); if(location.hash!==want) return; el.innerHTML=h||'<p class="tcv">（經文讀不到，請點上面的經節）</p>'; }
 }
+
+// ---------- 用聽的：裝置內建的中文語音（speechSynthesis），一段一段念，念到哪裏就標到哪裏 ----------
+const TTS={on:false,q:[],i:0,rate:load('tc-rate',1),voice:null,el:null};
+function ttsVoice(){
+  const vs=speechSynthesis.getVoices(), zh=vs.filter(v=>/^zh/i.test(v.lang)), tw=zh.filter(v=>/TW|Hant|台|臺/i.test(v.lang+v.name));
+  const best=a=>a.find(v=>/Natural|Online|Neural|Enhanced|Premium/i.test(v.name))||a[0];
+  return best(tw)||best(zh.filter(v=>!/HK|yue|粵/i.test(v.lang+v.name)))||best(zh)||null; }
+function ttsQueue(){   // 標題 → 讀經 → 讀經經文 → 內文
+  const q=[], add=(el,t)=>{ t=(t||'').replace(/\s+/g,' ').trim(); if(!t) return;
+    let buf=''; for(const s of t.split(/(?<=[。！？；」』])/)){ if(buf&&(buf+s).length>140){ q.push({el,t:buf}); buf=''; } buf+=s; } if(buf) q.push({el,t:buf}); };
+  for(const el of document.querySelectorAll('.tconly .tch, .tconly .tclab, .tconly .tcv, .tconly .col.zh h2, .tconly .col.zh h3, .tconly .col.zh p')){
+    if(el.classList.contains('tcv')){ const c=el.cloneNode(true); c.querySelector('.tcvn')?.remove(); add(el,c.textContent); }
+    else if(el.classList.contains('tclab')) add(el,el.textContent.replace(/^讀經\s*/,'讀經：'));
+    else add(el,el.textContent); }
+  return q; }
+function ttsMark(){ document.querySelectorAll('.tts-now').forEach(x=>x.classList.remove('tts-now'));
+  const c=TTS.q[TTS.i]; if(!c||!TTS.on) return; c.el.classList.add('tts-now');
+  const r=c.el.getBoundingClientRect(), top=($('header.bar')?.getBoundingClientRect().bottom||0);
+  if(r.top<top+10||r.bottom>innerHeight-40) window.scrollTo({top:scrollY+r.top-top-innerHeight*.25,behavior:'smooth'}); }
+function ttsSpeak(){
+  if(!TTS.on) return; const c=TTS.q[TTS.i]; if(!c){ ttsStop(true); return; }
+  const u=new SpeechSynthesisUtterance(c.t); u.lang=TTS.voice?TTS.voice.lang:'zh-TW'; if(TTS.voice) u.voice=TTS.voice; u.rate=TTS.rate;
+  u.onend=()=>{ if(TTS.on&&TTS.q[TTS.i]===c){ TTS.i++; ttsSpeak(); } };
+  u.onerror=e=>{ if(e.error!=='interrupted'&&e.error!=='canceled'&&TTS.on&&TTS.q[TTS.i]===c){ TTS.i++; ttsSpeak(); } };
+  ttsMark(); speechSynthesis.speak(u); }
+function ttsPlay(from){
+  if(!('speechSynthesis' in window)){ alert('這個瀏覽器不支援朗讀。'); return; }
+  TTS.q=ttsQueue(); if(from!=null) TTS.i=from; if(TTS.i>=TTS.q.length) TTS.i=0;
+  TTS.voice=ttsVoice(); TTS.on=true; speechSynthesis.cancel(); ttsUI(); setTimeout(ttsSpeak,60); }
+function ttsPause(){ TTS.on=false; speechSynthesis.cancel(); ttsMark(); ttsUI(); }   // 暫停＝停在這一段，再按從這一段開頭念
+function ttsStop(done){ TTS.on=false; TTS.i=0; if('speechSynthesis' in window) speechSynthesis.cancel(); document.querySelectorAll('.tts-now').forEach(x=>x.classList.remove('tts-now')); ttsUI(done); }
+function ttsUI(done){
+  const b=$('#tts'); if(!b) return;
+  b.querySelector('.tp').textContent=TTS.on?'❚❚ 暫停':TTS.i?'▶ 繼續聽':done?'▶ 再聽一次':'🎧 聽';
+  b.classList.toggle('playing',TTS.on); b.querySelector('.tr').textContent=TTS.rate+'×';
+  b.querySelector('.ts').hidden=!TTS.on&&!TTS.i; b.querySelector('.tr').hidden=!TTS.on&&!TTS.i; }
+function ttsPlace(){ const b=$('#tts'); if(b) b.style.top=(($('header.bar')?.getBoundingClientRect().bottom)||8)+8+'px'; }
+function ttsMount(){
+  ttsStop(); const d=document.createElement('div'); d.id='tts'; d.className='tts';
+  d.innerHTML=`<button type="button" class="tp" aria-label="朗讀這一天的內容"></button><button type="button" class="tr" title="語速" hidden></button><button type="button" class="ts" title="停止" aria-label="停止" hidden>■</button>`;
+  $('#main').appendChild(d); ttsPlace(); ttsUI();
+  d.querySelector('.tp').onclick=()=>TTS.on?ttsPause():ttsPlay();
+  d.querySelector('.ts').onclick=()=>ttsStop();
+  d.querySelector('.tr').onclick=()=>{ const R=[0.8,1,1.2,1.5]; TTS.rate=R[(R.indexOf(TTS.rate)+1)%R.length]; save('tc-rate',TTS.rate); if(TTS.on){ speechSynthesis.cancel(); setTimeout(ttsSpeak,60);} ttsUI(); };
+  // 點兩下某一段：從那一段開始念
+  $('.tconly').ondblclick=e=>{ const el=e.target.closest('.tch,.tclab,.tcv,.col.zh p,.col.zh h2,.col.zh h3'); if(!el) return; getSelection().removeAllRanges();
+    const q=ttsQueue(), k=q.findIndex(c=>c.el===el); if(k>=0) ttsPlay(k); };
+}
+addEventListener('resize',ttsPlace);
+addEventListener('hashchange',()=>{ if(TTS.on||TTS.i) ttsStop(); });
+if('speechSynthesis' in window) speechSynthesis.onvoiceschanged=()=>{ TTS.voice=ttsVoice(); };
 
 // ---------- 一本書 ----------
 const BOOKP={};   // 同一本書同時只抓一次
